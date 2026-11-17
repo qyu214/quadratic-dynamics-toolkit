@@ -23,7 +23,7 @@ def low_rank_field(W, b, lam, teacher_weight):
 
 def solve_paper_population_gf_optimized(
     W0, b0, lam, B, times, *,
-    delta=0.05, rtol=1e-6, atol=1e-8
+    delta=0.05, rtol=1e-6, atol=1e-8, max_step=np.inf, first_step=None
 ):
     times = np.asarray(times, float)
     if delta <= 0 or len(times) < 2 or times[0] < 0 \
@@ -42,7 +42,8 @@ def solve_paper_population_gf_optimized(
     state0 = np.r_[W0.ravel(), float(b0)]
     sol = solve_ivp(
         rhs, (times[0], times[-1]), state0,
-        t_eval=times, rtol=rtol, atol=atol, method="RK45"
+        t_eval=times, rtol=rtol, atol=atol, method="RK45",
+        max_step=max_step, first_step=first_step,
     )
 
     if not sol.success:

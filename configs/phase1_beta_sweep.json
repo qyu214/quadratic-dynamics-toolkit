@@ -1,0 +1,11 @@
+{
+  "study_id": "phase1_beta_sweep",
+  "base": {
+    "alpha": 0.35, "beta": 0.35, "d": 32, "r": 16, "rs": 8,
+    "time_max": 40.0, "time_grid": "log", "n_time_points": 61,
+    "replicates": 3, "seed": 20261019, "rtol": 1e-8, "atol": 1e-10
+  },
+  "sweep": {"parameter": "beta", "values": [0.1, 0.35, 0.6]},
+  "workers": 1,
+  "plot_scales": ["linear", "loglog"]
+}
