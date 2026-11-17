@@ -52,6 +52,7 @@ def test_explicit_combinations_and_identity():
     assert (first.d, first.r, first.alpha, first.beta, first.rs) == (12, 8, 1, 0.1, 2)
     assert (second.d, second.r, second.alpha, second.beta, second.rs) == (16, 4, 0.2, 0.8, 6)
     assert first.condition_id != second.condition_id
+    assert first.condition_id.startswith("c_")
     assert SimulationConfig(alpha=1).condition_id == SimulationConfig(alpha=1.0).condition_id
 
 

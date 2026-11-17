@@ -100,7 +100,8 @@ class SimulationConfig:
     def condition_id(self):
         # Label/order do not influence seeds or grouping; every setting is retained.
         canonical = json.dumps(self.to_dict(), sort_keys=True, separators=(",", ":"), allow_nan=False)
-        return hashlib.sha256(canonical.encode()).hexdigest()[:16]
+        # The prefix also prevents CSV readers from inferring a numeric ID.
+        return "c_" + hashlib.sha256(canonical.encode()).hexdigest()[:16]
 
 
 @dataclass(frozen=True)
@@ -143,7 +144,7 @@ class ExperimentConfig:
             if not isinstance(sweep, dict) or set(sweep) != {"parameter", "values"}:
                 raise ValueError("sweep needs exactly 'parameter' and 'values'")
             parameter, values = sweep["parameter"], sweep["values"]
-            if parameter not in {f.name for f in fields(SimulationConfig)}:
+            if not isinstance(parameter, str) or parameter not in {f.name for f in fields(SimulationConfig)}:
                 raise ValueError(f"Unknown sweep parameter: {parameter}")
             if not isinstance(values, list) or not values:
                 raise ValueError("sweep values must be a nonempty array")

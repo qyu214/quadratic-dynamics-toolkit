@@ -31,7 +31,7 @@ def summarize_results(raw):
     summary["mcse_risk"] = summary["sd_risk"] / np.sqrt(summary["n"])
     summary["mean_gap_to_floor"] = summary["mean_risk"] - summary["rank_floor"]
     summary = _add_mc_intervals(summary)
-    endpoints = (summary.sort_values("time")
+    endpoints = (summary.sort_values("time", kind="stable")
                  .groupby(["study_id", "condition_id"], sort=False).tail(1)
                  .rename(columns={"time": "final_time"}).reset_index(drop=True))
     return summary, endpoints
