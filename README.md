@@ -1,71 +1,217 @@
-# Quadratic Network Gradient-Flow Simulation
+# Quadratic Network Learning Dynamics
 
-STATS 607 — Project 2 (Simulation Study) and Project 3 (Performance Optimization)
+A configurable simulation toolkit for the STATS 607 Final Project. **Phase 1**
+compares population gradient-flow learning curves for commuting, diagonal
+teacher/covariance models. Choose model conditions in JSON without editing Python.
 
-This project studies how covariance decay and student width affect learning in a quadratic teacher–student network. I simulate population gradient flow and compare population excess risk with the best rank-constrained approximation risk. The setup is based on my research, using population gradient flow rather than online SGD.
+This repository starts from the latest Project 3 branch of
+[`qyu214/stats607-quadratic-gf`](https://github.com/qyu214/stats607-quadratic-gf/tree/project3-optimization),
+commit `3d12a9234bab14620a4883a40fa068555eccf33b`. It retains the original
+solvers, studies, performance optimizations, benchmarks, results, and tests.
+The original repository is unchanged. Phase 1 development is on
+`feature/phase1-configurable-simulations`; `main` remains the Project 3 baseline.
 
-## Setup
+## Quick start
 
-The project uses Python 3.13. From the repository root:
+Python 3.13 is the tested version (the code requires Python 3.10 or newer).
 
 ```bash
+git clone https://github.com/qyu214/quadratic-dynamics-toolkit.git
+cd quadratic-dynamics-toolkit
+git switch feature/phase1-configurable-simulations
 python3.13 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
 make test
+make demo
 ```
 
-## Project 2: Simulation Study
+The demo runs three conditions, each with three random initializations:
 
-Run the original simulation study with:
+| Condition | alpha | beta | d | r | rs |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Full teacher | 0.35 | 0.35 | 32 | 32 | 8 |
+| Steeper covariance | 0.35 | 0.65 | 32 | 32 | 8 |
+| Truncated teacher | 0.35 | 0.35 | 32 | 8 | 8 |
+
+It uses 61 saved times through `t=40` and tight tolerances. This is a small
+laptop example, not the full benchmark. The command prints its output folder:
+`results/experiments/phase1_demo-<UTC timestamp>/`. Open
+`figures/learning_curves_linear.png` or `figures/learning_curves_loglog.png` there.
+Each run gets a new folder, so rerunning the demo preserves previous results.
+
+## Configure an experiment
+
+Edit a copy of [configs/phase1_demo.json](configs/phase1_demo.json). `base` sets
+shared settings; each entry in `conditions` overrides any of them independently.
+For example:
+
+```json
+{
+  "study_id": "my_comparison",
+  "base": {"d": 32, "r": 16, "rs": 8, "alpha": 0.35, "beta": 0.35,
+           "time_max": 40, "replicates": 3, "seed": 123},
+  "conditions": [
+    {"label": "reference"},
+    {"label": "different teacher", "alpha": 0.8, "r": 8},
+    {"label": "different covariance and width", "beta": 0.6, "rs": 16}
+  ],
+  "workers": 1,
+  "plot_scales": ["linear", "loglog"]
+}
+```
+
+To vary just one parameter, replace `conditions` with:
+
+```json
+"sweep": {"parameter": "beta", "values": [0.1, 0.35, 0.6]}
+```
+
+`alpha` stays fixed in this sweep. There is no implicit `alpha + beta` constraint
+in the new interface. To impose one, specify the desired pairs in `conditions`.
+`sweep` accepts any simulation setting listed below; it does not form a Cartesian
+product. Provide `conditions` or `sweep`, not both. With neither, `base` runs once
+with its configured number of replicates. Duplicate configurations and labels,
+unknown keys, and invalid values are rejected before simulation.
 
 ```bash
-make all
+# Use the JSON file's worker count; an optional --workers overrides it.
+python -m src.experiments --config configs/phase1_beta_sweep.json
+
+# Optional explicit destination: it must not already exist.
+python -m src.experiments --config configs/phase1_demo.json --output results/experiments/my_run
+
+# Make sets BLAS thread limits and explicitly uses WORKERS (default 4).
+make experiment CONFIG=configs/phase1_beta_sweep.json WORKERS=2
 ```
 
-This runs three experiments, saves the trajectories and summary tables, and generates figures.
+For parallel runs outside Make, set `OPENBLAS_NUM_THREADS=1`,
+`VECLIB_MAXIMUM_THREADS=1`, `OMP_NUM_THREADS=1`, and `MKL_NUM_THREADS=1`
+before starting Python to avoid multiplying BLAS threads across processes.
 
-| Experiment | Setup | Runs |
-|---|---|---:|
-| Main | $d=32$, $\alpha+\beta=0.7$, $\beta\in\{0.1,0.35,0.6\}$, widths 8 and 16 | 60 |
-| Width follow-up | $d=256$, $\alpha=\beta=0.35$, widths 32, 64, and 128 | 15 |
-| Fixed-$\alpha$ follow-up | $d=32$, $\alpha=0.35$, $\beta\in\{0.25,0.35,0.55\}$, width 16 | 30 |
+| Simulation setting | Default | Meaning |
+| --- | --- | --- |
+| `alpha`, `beta` | `0.35`, `0.35` | Independent nonnegative teacher and covariance decay exponents |
+| `d` | `32` | Positive integer ambient dimension |
+| `r` | `null` | Teacher rank, `1 <= r <= d`; `null` resolves to that condition's `d` |
+| `rs` | `8` | Positive integer student width; widths above `d` are allowed |
+| `time_max` | `40.0` | Positive maximum GF time |
+| `time_grid` | `"log"` | `"linear"`, `"log"`, or `"explicit"`; all start at zero |
+| `n_time_points` | `61` | Includes zero; at least 2 for linear, 3 for log |
+| `time_start` | `0.02` | First positive log-grid time, less than `time_max` |
+| `times` | `null` | Explicit strictly increasing array from `0` to `time_max`; sets the point count |
+| `initialization_std` | `"paper"` | Gaussian W entries with std `d**(-0.5)`, or a positive numeric std |
+| `bias_initialization` | `"normal"` | `b0 ~ N(0,1)`; `"zero"` sets `b0=0` |
+| `seed` | `20261019` | Nonnegative integer master seed |
+| `replicates` | `3` | Positive number of random initializations per condition |
+| `delta` | `0.05` | Positive bias timescale in `b' = -e/delta` |
+| `rtol`, `atol` | `1e-8`, `1e-10` | Positive scalar RK45 tolerances |
+| `max_step`, `first_step` | `null`, `null` | Optional positive RK45 controls; null keeps SciPy's defaults |
 
-The main and fixed-$\alpha$ experiments share ten trajectories, so the 105 executed trajectories are not all independent.
+For an explicit grid, set `"time_grid": "explicit"`, `"time_max": 10`, and
+`"times": [0, 0.01, 0.1, 1, 5, 10]`. The initial state is always at `t=0`.
+Extremely small `rtol` values below SciPy's float64 minimum are rejected rather
+than silently relaxed. The new interface defaults to Project 3's tight regression
+tolerances; all legacy solver defaults and study configurations remain unchanged.
 
-See [ADEMP.md](ADEMP.md) for the simulation design and [ANALYSIS.md](ANALYSIS.md) for the results and discussion.
+The Python interface is also available:
 
-The results and figures are saved under `results/`, with the two follow-up experiments in `results/width256/` and `results/fixed_alpha/`.
+```python
+from src.experiment_config import SimulationConfig
+from src.experiments import simulate, run_experiment
 
-## Project 3: Performance Optimization
-
-For Project 3, I optimized the gradient-flow simulation in two ways:
-
-- **Low-rank computation:** Rewrote the gradient-flow calculations to avoid constructing large $d\times d$ intermediate matrices.
-- **Parallelization:** Used multiple processes to run independent simulation trajectories in parallel.
-
-The original solver is in `src/methods.py`, and the low-rank implementation is in `src/methods_optimized.py`.
-
-For a quick check of the optimized solver, run `make demo` (one small trajectory).
-
-The performance experiments can be run with:
-
-```bash
-make profile
-make complexity
-make benchmark
-make parallel
-make stability-check
-make test
+raw = simulate(SimulationConfig(alpha=0.5, beta=0.2, d=32, r=12, rs=8,
+                                replicates=3, seed=123))
+# run_experiment(spec_dict) additionally saves the complete experiment bundle.
 ```
 
-The full-study benchmark compares the original serial implementation, the low-rank serial implementation, and the low-rank implementation with four workers. The median runtimes were 46.678, 23.051, and 13.834 seconds, respectively, giving an overall speedup of 3.37×.
+Use the CLI or an `if __name__ == "__main__":` guard for multiprocessing scripts.
+Use one worker for interactive Python sessions; an interactive notebook is outside
+Phase 1.
 
-Benchmark data and figures are saved under `results/performance/`.
+## Outputs and reproducibility
 
-See [BASELINE.md](docs/BASELINE.md) for the original performance measurements and [OPTIMIZATION.md](docs/OPTIMIZATION.md) for the optimizations, benchmarks, and numerical checks.
+Each experiment saves:
 
+- `config.json`: the supplied experiment specification.
+- `resolved_config.json`: all defaults and overrides expanded; usable as `--config` for replay.
+- `conditions.json`: full settings, stable condition IDs, and correct rank floors.
+- `trajectories.csv`: every saved time, risk, bias mismatch, gap to floor, replicate,
+  condition ID, model parameters, and initialization seed sequence.
+- `summary.csv`: mean risk, sample SD, MCSE, pointwise 95% Student-t interval,
+  mean absolute bias mismatch, and gap to the floor, grouped by condition and time.
+- `endpoints.csv`: the same statistics at each condition's final saved time.
+- `metadata.json`: completion/failure status, timing, versions, Git commit/state,
+  workers, BLAS thread settings, RNG convention, and plotting conventions.
+- `figures/`: overlaid means in linear and log-log scales, each as PNG and PDF.
 
-## AI Assistance
+Condition IDs include **every simulation setting**, so different ranks, tolerances,
+initializations, or grids cannot be pooled merely because `alpha` and `beta` match.
+Conditions with different time grids are summarized on their own grids, without
+interpolation. With one replicate, SD, MCSE and confidence intervals are undefined
+and saved as empty CSV fields. Shading is a pointwise interval for the mean,
+not a simultaneous band or numerical integration error estimate. Conditions may
+be paired, so these separate intervals are not intervals for between-condition differences.
 
-I used ChatGPT to help implement and debug the simulation and optimization code, develop the testing and benchmarking workflow, and revise the documentation.
+Project 3's `SeedSequence([seed, d, rs, replicate])` and PCG64 generator are preserved.
+Equal seed/dimension/width/replicate and initialization settings produce the same
+`W0` and `b0` across model conditions. Use different seeds for independent condition
+initializations. Changing condition order or worker count does not change draws.
+Replicate indices begin at zero; changing the number of replicates preserves the
+existing replicate draws. Numerical results may vary slightly across dependency
+versions, BLAS implementations, and platforms; each run records its environment.
+
+Log plots omit `t=0`, nonpositive means/floors, and interval sections whose lower
+bound is nonpositive. Raw data and summaries are never clipped. A zero rank floor
+is visible on the linear plot only.
+
+## Mathematical conventions
+
+For `i=1,...,d`, `Sigma = diag(i**(-beta))`, and `T` has diagonal
+`i**(-alpha)` for `i <= r`, zero otherwise. The teacher is
+`B = T / ||T Sigma||_F`, with noise-free centered response
+`y = x.T B x - tr(Sigma B)` for `x ~ N(0, Sigma)`.
+
+Let `G = W W.T / rs` and `e = b - tr(Sigma G)`. We retain the main-text risk
+
+```text
+R(W,b) = ||Sigma^(1/2) (G-B) Sigma^(1/2)||_F^2 + e^2/2,
+W' = -rs * grad_W R,        b' = -e/delta.
+```
+
+The full student matrix evolves; it is not constrained to be diagonal.
+The optimized RHS still uses `W.T @ (Sigma W)` without dense `d x d`
+intermediates. Risk evaluation at saved times uses the original function.
+
+Writing `s_i = i**(-(alpha+beta)) / sqrt(sum_{j=1}^r j**(-2*(alpha+beta)))`
+for `i <= r`, the oracle rank-constrained risk floor is
+`sum_{i=rs+1}^r s_i**2`, which is zero when `rs >= r`.
+This is a representational lower bound with freely optimized bias, not a guarantee
+that finite-time GF reaches it. Teacher normalization is recomputed for each rank;
+truncating a normalized full-rank teacher would give a different model.
+
+## Preserved Project 3 workflow and scope
+
+The original README is preserved in [docs/PROJECT3_README.md](docs/PROJECT3_README.md).
+Existing targets remain available: `make all`, `make profile`, `make complexity`,
+`make benchmark`, `make parallel`, `make stability-check`, and `make test`.
+The former single-trajectory demo is now `make demo-project3`.
+See [docs/OPTIMIZATION.md](docs/OPTIMIZATION.md) for the original benchmark report.
+
+Legacy analysis/figure scripts describe their original full-rank study layouts;
+use `src.experiments` for new rank-varying comparisons and their summaries.
+The new config schema is deliberately separate from the legacy `config.json` schema.
+All 25 pre-existing tests remain unchanged; new tests cover configuration errors,
+rank-deficient normalization and attainable floors, dense/optimized agreement,
+Project 3 runner equivalence, reproducibility, grouping, output artifacts, and replay.
+See [docs/PHASE1_REPORT.md](docs/PHASE1_REPORT.md) for measured validation results.
+
+Phase 1 does not add noncommuting models, online SGD, a GUI, a notebook, or
+automatic theoretical scaling-law verification. It keeps the RK45 solver and
+existing low-rank optimization. Large grids and many replicates are held in memory;
+streaming, checkpoint/resume, and large-scale orchestration are future work.
+
+## AI assistance
+
+ChatGPT assisted with the original simulation/optimization work. Codex assisted
+with the Phase 1 configuration, comparison framework, tests, and documentation.
