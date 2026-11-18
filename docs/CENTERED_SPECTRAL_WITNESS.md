@@ -4,7 +4,7 @@ One pair of five-dimensional models has the same head, teacher, initialization, 
 
 ## Padding a fixed head
 
-Write $m=r_s$, $U=\Sigma^{1/2}W/\sqrt m$, $S=\Sigma^{1/2}H\Sigma^{1/2}$, $A=UU^\top-S$ and $F=\|A\|_F^2$. The controlled head has $m=2$ and
+Write $m=r_s$, $U=\Sigma^{1/2}W/\sqrt m$, $D=\Sigma^{1/2}H\Sigma^{1/2}$, $A=UU^\top-D$ and $F=\|A\|_F^2$. The controlled head has $m=2$ and
 
 $$
 \Sigma_h=\operatorname{diag}(1,0.75),\quad
@@ -12,7 +12,7 @@ H_h=\operatorname{diag}(0.8,0.8),\quad
 W_h=\begin{pmatrix}0.6&-0.2\\0.3&0.5\end{pmatrix}.
 $$
 
-Every tail eigenvalue is strictly positive. Pad $H_h$ and $W_h$ with zeros, preserving the normalized weighted signal $(0.8,0.6)$ and $\|S\|_F=1$. The feature risk at initialization is 0.58565625. Throughout the zero-tail subspace the centered toolkit GF velocity is $-4\Sigma^{1/2}A\Sigma^{1/2}W$. Its head rows equal the original head velocity, and the tail rows vanish. Uniqueness of the polynomial ODE embeds the whole head GF solution over its existence interval. The integrated head and padded risk curves agreed to $6.14\times10^{-13}$ or better over 13 output times in $[0,1]$. [GF and padding checks](../results/centered_drift_mechanisms/spectral/padding_checks.csv)
+Every tail eigenvalue is strictly positive. Pad $H_h$ and $W_h$ with zeros, preserving the normalized weighted signal $(0.8,0.6)$ and $\|D\|_F=1$. The feature risk at initialization is 0.58565625. Throughout the zero-tail subspace the centered toolkit GF velocity is $-4\Sigma^{1/2}A\Sigma^{1/2}W$. Its head rows equal the original head velocity, and the tail rows vanish. Uniqueness of the polynomial ODE embeds the whole head GF solution over its existence interval. The integrated head and padded risk curves agreed to $6.14\times10^{-13}$ or better over 13 output times in $[0,1]$. [GF and padding checks](../results/centered_drift_mechanisms/spectral/padding_checks.csv)
 
 ### The exact tail cost
 
@@ -53,7 +53,7 @@ Taking coordinatewise square roots of the first pair instead preserves both $s_2
 
 Keep the same head covariance and weighted teacher, then choose a new state whose whitened student has columns $0.4(1,0,1,0,0)^\top$ and $0.4(0,1,0,0,1)^\top$. Assign the tail eigenvalues in order $(0.25,0.25,0.97)$ or $(0.97,0.25,0.25)$. Set $W=\sqrt m\,\Sigma^{-1/2}U$ separately so the whitened state stays fixed. This pair describes two diagnostic states; it carries no assumption about how frequently a stochastic trajectory reaches them.
 
-Permuting eigenvalues preserves all covariance power sums and the top eigenvalue. The common $U$ and $S$ give identical $A$ and $F=0.7568$. The gradient energy obeys $G=(16/m)\sum_i\lambda_i\|(AU)_i\|^2$. Here $U^\top U=0.32I$ and the two exchanged active tail rows have equal norm. Since $(AU)_i=U_i(U^\top U)$ on the tail, even $G=0.53008384$ is fixed. The quadratic through quartic drift terms can still change.
+Permuting eigenvalues preserves all covariance power sums and the top eigenvalue. The common $U$ and $D$ give identical $A$ and $F=0.7568$. The gradient energy obeys $G=(16/m)\sum_i\lambda_i\|(AU)_i\|^2$. Here $U^\top U=0.32I$ and the two exchanged active tail rows have equal norm. Since $(AU)_i=U_i(U^\top U)$ on the tail, even $G=0.53008384$ is fixed. The quadratic through quartic drift terms can still change.
 
 | Covariance on first active tail row | $C_2$ | $C_3$ | $C_4$ | First boundary | Drift at 0.0283 |
 |---|---:|---:|---:|---:|---:|

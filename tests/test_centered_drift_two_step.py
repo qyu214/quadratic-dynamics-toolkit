@@ -93,3 +93,15 @@ def test_two_step_multiplier_for_full_head_with_observation_noise():
     M3 = M@M@M
     exact = m*((2*np.sum(A*A)+sigma**2)*np.trace(M3) + 8*np.trace(A@A@M3))
     np.testing.assert_allclose(measured, exact, rtol=2e-14)
+
+
+def test_finite_rate_witness_inside_connected_descent_interval():
+    from scripts.centered_two_step_witness import witness
+    data = witness()
+    assert data["eta"] == data["boundary"]/2
+    assert data["expected_one_step_risk"] < data["initial_risk"]
+    low = data["exact_degree_quadrature"]["expected_risk"]
+    high = data["refined_quadrature"]["expected_risk"]
+    assert 10 < low["first"] < low["second"] < 11
+    assert -.023 < low["paired_difference"] < -.022
+    np.testing.assert_allclose(list(low.values()), list(high.values()), rtol=2e-12, atol=1e-13)

@@ -1,0 +1,70 @@
+{
+  "model": "exact_centering",
+  "width": 1,
+  "labels": [
+    "sqrt_spread",
+    "sqrt_spike"
+  ],
+  "covariance": [
+    [
+      1.0,
+      0.1,
+      0.8544003745317531,
+      0.8544003745317531
+    ],
+    [
+      1.0,
+      0.5,
+      0.5,
+      0.9848857801796105
+    ]
+  ],
+  "teacher": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+  ],
+  "initial_weights": [
+    0.6,
+    0.0,
+    0.0,
+    0.0
+  ],
+  "initial_risk": 0.4096,
+  "boundary": 0.012576323406129014,
+  "eta": 0.006288161703064507,
+  "rate_rule": "one half of the common initial connected boundary",
+  "expected_one_step_risk": 0.3979082173352995,
+  "order_fields": [
+    "first head",
+    "each first tail",
+    "each fresh coordinate"
+  ],
+  "exact_degree_quadrature": {
+    "orders": [
+      25,
+      7,
+      9
+    ],
+    "node_pairs": 5458752,
+    "expected_risk": {
+      "first": 10.179118559094142,
+      "second": 10.201843226626666,
+      "paired_difference": -0.022724667532522516
+    }
+  },
+  "refined_quadrature": {
+    "orders": [
+      27,
+      9,
+      11
+    ],
+    "node_pairs": 25621750,
+    "expected_risk": {
+      "first": 10.179118559093968,
+      "second": 10.20184322662649,
+      "paired_difference": -0.022724667532521402
+    }
+  }
+}
