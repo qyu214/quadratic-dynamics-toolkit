@@ -144,3 +144,10 @@ def test_candidate_cap_reports_partial_refinement():
     assert result["risk_status"] == "bracketed_observed"
     assert result["risk_stop"] == "candidate_cap"
     assert result["risk_refinements_completed"] == 0
+
+@pytest.mark.parametrize("n", [2, 3, 6, 7, 8])
+def test_wilson_intervals_include_zero_and_one_for_unanimous_outcomes(n):
+    from src.lr_tuner import _wilson
+
+    assert _wilson(0, n)[0] == 0.
+    assert _wilson(n, n)[1] == 1.

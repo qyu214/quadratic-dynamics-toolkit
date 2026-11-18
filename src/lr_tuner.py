@@ -67,7 +67,9 @@ def _wilson(count, n):
     width = z * sqrt(p*(1-p)/n + (z/(2*n))**2)
     center = p + z*z/(2*n)
     scale = 1 + z*z/n
-    return max(0., (center-width)/scale), min(1., (center+width)/scale)
+    lower = 0. if count == 0 else max(0., (center-width)/scale)
+    upper = 1. if count == n else min(1., (center+width)/scale)
+    return lower, upper
 
 
 def neighbors(points, best):
@@ -276,7 +278,8 @@ def run_tuner(spec, output):
                 threshold="first observed fraction >= stability_fraction of peak excursions or numerical failures",
                 peak_rule="peak exact population risk > 10*max(1, initial risk), checked every update",
                 intervals="pointwise 95% t for risk/paired differences and Wilson for event fraction; no adjustment for selection",
-                heldout="chosen on tuning seeds; compare adjacent tested rates on fresh paired seeds without reselecting")
+                heldout="frozen on tuning seeds; selected rate evaluated on fresh draws",
+                heldout_neighbors=cfg["heldout_neighbors"])
     _save_json(output/"metadata.json", meta)
     rows = []
     per_rep = {}
