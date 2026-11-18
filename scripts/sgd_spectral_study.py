@@ -6,7 +6,7 @@ The pilot always runs before comparisons; --phase supports inspecting each stage
 import argparse
 import copy
 import csv
-from dataclasses import replace
+from datetime import datetime, timezone
 import gzip
 import hashlib
 import json
@@ -46,13 +46,15 @@ def integer_ratio(numerator, denominator, name):
 
 
 def unique_values(values, name, integer=False):
-    if not isinstance(values, list) or not values or len(set(values)) != len(values):
+    if not isinstance(values, list) or not values:
         raise ValueError(f"{name} must be a nonempty unique array")
     for v in values:
         if integer:
             positive_integer(name, v)
         else:
             finite_number(name, v, strict=True)
+    if len(set(values)) != len(values):
+        raise ValueError(f"{name} must be unique")
 
 
 class Study:
@@ -81,6 +83,9 @@ class Study:
         models = spec["models"]
         if not isinstance(models, list) or not models or any(not isinstance(m, dict) or set(m) != {"d", "r", "rs"} for m in models):
             raise ValueError("models must list explicit d, r and rs")
+        for model in models:
+            for key in ("d", "r", "rs"):
+                positive_integer(key, model[key])
         if len({m["d"] for m in models}) != len(models):
             raise ValueError("Use one rank/width pair per dimension in this study")
         stress = spec["stability"]
@@ -251,6 +256,366 @@ def wilson_interval(count, n):
     return max(0., center-half), min(1., center+half)
 
 
+class CSVLog:
+    """Stream scalar records, keeping orchestration memory independent of run count."""
+    def __init__(self, path):
+        self.path = Path(path)
+        self.writer = None
+
+    def __enter__(self):
+        opener = gzip.open if self.path.suffix == ".gz" else open
+        self.file = opener(self.path, "xt", newline="")
+        return self
+
+    def write(self, record):
+        if self.writer is None:
+            self.writer = csv.DictWriter(self.file, fieldnames=list(record))
+            self.writer.writeheader()
+        self.writer.writerow(record)
+
+    def __exit__(self, *exc):
+        self.file.close()
+
+
+def identity(cfg):
+    return dict(model_id=cfg.condition_id, d=cfg.d, r=cfg.r, rs=cfg.rs, alpha=cfg.alpha, beta=cfg.beta,
+                rank_floor=rank_risk_floor(cfg.d, cfg.beta, cfg.alpha, cfg.rs, cfg.r))
+
+
+def gf_solve(cfg, W, b, lam, B, times, **overrides):
+    options = dict(delta=cfg.delta, rtol=cfg.rtol, atol=cfg.atol, method=cfg.method,
+                   risk_evaluator=cfg.risk_evaluator, state_storage=cfg.state_storage,
+                   first_step=cfg.first_step, max_step=np.inf if cfg.max_step is None else cfg.max_step)
+    return solve_paper_population_gf_optimized(W, b, lam, B, times, return_diagnostics=True, **{**options, **overrides})
+
+
+def verify_floors(study):
+    records, spectra = [], {}
+    for cfg in study.models:
+        lam, B = make_diagonal_spectrum(cfg.d, cfg.beta, cfg.alpha, cfg.r)
+        weights = np.arange(1., cfg.r+1) ** (-2*study.constraint.c)
+        theory = float(weights[cfg.rs:].sum()/weights.sum())
+        spectrum = lam*B
+        W = np.zeros((cfg.d, cfg.rs))
+        count = min(cfg.r, cfg.rs)
+        W[np.arange(count), np.arange(count)] = np.sqrt(cfg.rs*B[:count])
+        b = float(np.dot(lam, np.sum(W*W, axis=1)/cfg.rs))
+        attained = population_risk_and_gradients(W, b, lam, np.diag(B))[0]
+        floor = identity(cfg)["rank_floor"]
+        np.testing.assert_allclose([floor, attained, np.sum(spectrum[cfg.rs:]**2)], theory, rtol=1e-14, atol=1e-15)
+        np.testing.assert_allclose(np.sum(spectrum**2), 1., rtol=1e-14)
+        assert np.count_nonzero(B) == cfg.r
+        if cfg.d in spectra:
+            np.testing.assert_allclose(spectrum, spectra[cfg.d], rtol=1e-14, atol=1e-15)
+        spectra[cfg.d] = spectrum
+        records.append({**identity(cfg), "independent_floor": theory, "attainable_dense_floor": attained})
+    return pd.DataFrame(records)
+
+
+def stage_metadata(study, name):
+    return dict(stage=name, status="running", created_utc=datetime.now(timezone.utc).isoformat(),
+                code=_code_version(), study_fingerprint=study.fingerprint,
+                environment=dict(python=platform.python_version(), platform=platform.platform(),
+                                 numpy=np.__version__, scipy=scipy.__version__, pandas=pd.__version__),
+                threads={key: os.environ.get(key) for key in THREADS},
+                initialization_rng="PCG64 / SeedSequence([base.seed,d,rs,replicate])",
+                batch_rng="PCG64 / SeedSequence([sgd_seed,d,rs,replicate,0x534744,stream]); 0=covariates, 1=noise",
+                pairing="W0,b0 and underlying standard-normal streams paired within d across beta/rates/batches/protocols; replicates independent",
+                conventions="Unchanged: t=k*h; sample count=k*batch; noise-free population risk and each model's exact rank floor",
+                gf_budget="GF consumes no samples; its budget-axis values are only drift guides evaluated at t=h*N/batch")
+
+
+def run_comparisons(study, output):
+    output = Path(output)
+    if (output / "comparisons_metadata.json").exists():
+        raise FileExistsError("Comparison stage already exists; use a fresh study directory")
+    metadata = stage_metadata(study, "comparisons")
+    _save_json(output / "comparisons_metadata.json", metadata)
+    verify_floors(study).to_csv(output / "rank_floors.csv", index=False)
+    start = perf_counter()
+    n_completed = n_failed = 0
+    max_dense_risk_error = max_dense_bias_error = 0.
+    gf_diagnostics, checks = [], []
+    hashes = {}
+    try:
+        with CSVLog(output / "trajectories.csv.gz") as raw, CSVLog(output / "runs.csv") as runs, CSVLog(output / "gf_trajectories.csv.gz") as gf_raw:
+            for cfg in study.models:
+                model = identity(cfg)
+                conditions = [c for c in study.conditions if c["model_id"] == cfg.condition_id]
+                grids = [SGDConfig(**c["sgd"]).saved_steps()*c["sgd"]["learning_rate"] for c in conditions]
+                times = np.unique(np.concatenate(grids))
+                lam, B = make_diagonal_spectrum(cfg.d, cfg.beta, cfg.alpha, cfg.r)
+                dense_B = np.diag(B)
+                for rep in range(study.spec["replicates"]):
+                    W, b, init_seed = initial_state(cfg, rep)
+                    state_hash = hashlib.sha256(W.tobytes()+np.float64(b).tobytes()).hexdigest()
+                    key = (cfg.d, rep)
+                    if key in hashes:
+                        assert hashes[key] == state_hash, "Unmatched initialization across beta"
+                    hashes[key] = state_hash
+                    t, gf_risk, gf_bias, diag = gf_solve(cfg, W, b, lam, B, times)
+                    assert np.isfinite(gf_risk).all() and np.isfinite(gf_bias).all()
+                    assert np.min(gf_risk-model["rank_floor"]) >= -1e-12
+                    gf_diagnostics.append({**model, "replicate": rep, **diag})
+                    for j, time in enumerate(t):
+                        gf_raw.write({**model, "replicate": rep, "time": time, "population_risk": gf_risk[j],
+                                      "gap_to_floor": gf_risk[j]-model["rank_floor"], "bias_mismatch": gf_bias[j],
+                                      "initial_state_sha256": state_hash})
+                    if rep == 0:
+                        _, tight_risk, tight_bias, _ = gf_solve(cfg, W, b, lam, B, times, method="DOP853", rtol=1e-11, atol=1e-13)
+                        _, rk_risk, rk_bias, _ = gf_solve(cfg, W, b, lam, B, times, method="RK45", rtol=1e-11, atol=1e-13)
+                        checks.append({**model, "replicate": rep,
+                                       "default_vs_tight_risk": float(np.max(np.abs(gf_risk-tight_risk))),
+                                       "default_vs_tight_bias": float(np.max(np.abs(gf_bias-tight_bias))),
+                                       "tight_cross_method_risk": float(np.max(np.abs(rk_risk-tight_risk))),
+                                       "tight_cross_method_bias": float(np.max(np.abs(rk_bias-tight_bias)))})
+                        np.testing.assert_allclose(rk_risk, tight_risk, rtol=1e-8, atol=1e-10)
+                        np.testing.assert_allclose(rk_bias, tight_bias, rtol=1e-8, atol=1e-9)
+                    for c in conditions:
+                        scfg = SGDConfig(**c["sgd"])
+                        trace = []
+                        failure_step = error = None
+                        tick = perf_counter()
+                        result = None
+                        try:
+                            result = solve_minibatch_sgd(W, b, lam, B, scfg, replicate=rep, delta=cfg.delta,
+                                                        risk_evaluator=cfg.risk_evaluator, observer=lambda *point: trace.append(point))
+                        except SGDStabilityError as exc:
+                            failure_step, error = exc.step, str(exc)
+                        seconds = perf_counter()-tick
+                        factor = study.spec["stability"]["explosion_factor"]
+                        status = classify_trace(trace, failure_step, scfg.steps, factor)
+                        if failure_step is None:
+                            n_completed += 1
+                            dense_risk, _, _, dense_bias = population_risk_and_gradients(result.final_W, result.final_b, lam, dense_B)
+                            max_dense_risk_error = max(max_dense_risk_error, abs(result.risks[-1]-dense_risk))
+                            max_dense_bias_error = max(max_dense_bias_error, abs(result.bias_mismatch[-1]-dense_bias))
+                            np.testing.assert_allclose([result.risks[-1], result.bias_mismatch[-1]], [dense_risk, dense_bias], rtol=1e-12, atol=1e-14)
+                        else:
+                            n_failed += 1
+                        common = {**model, "condition_id": c["condition_id"], "protocol": c["protocol"], "replicate": rep,
+                                  "learning_rate": scfg.learning_rate, "batch_size": scfg.batch_size}
+                        for step, risk, bias in trace:
+                            time, samples = step*scfg.learning_rate, step*scfg.batch_size
+                            j = int(np.searchsorted(times, time))
+                            assert j < len(times) and times[j] == time
+                            gap, gf_gap = risk-model["rank_floor"], gf_risk[j]-model["rank_floor"]
+                            assert gap >= -1e-12
+                            raw.write({**common, "step": step, "time": time, "samples": samples,
+                                       "progress": time if c["protocol"] == "fixed_time" else samples,
+                                       "population_risk": risk, "gap_to_floor": gap, "bias_mismatch": bias,
+                                       "gf_population_risk": gf_risk[j], "gf_gap_to_floor": gf_gap,
+                                       "gf_bias_mismatch": gf_bias[j], "risk_error": risk-gf_risk[j],
+                                       "gap_error": gap-gf_gap, "bias_error": bias-gf_bias[j], "run_status": status})
+                        sx, sn = batch_seed_sequences(scfg.seed, cfg.d, cfg.rs, rep)
+                        runs.write({**common, "status": status, "steps_planned": scfg.steps,
+                                    "samples_planned": c["samples"], "time_planned": c["final_time"],
+                                    "last_saved_step": trace[-1][0], "initial_risk": trace[0][1],
+                                    "maximum_saved_risk": max(point[1] for point in trace),
+                                    "final_risk": trace[-1][1] if failure_step is None else None,
+                                    "final_gap": trace[-1][1]-model["rank_floor"] if failure_step is None else None,
+                                    "failure_step": failure_step, "error": error, "seconds": seconds,
+                                    "risk_seconds": result.diagnostics["risk_seconds"] if result else None,
+                                    "initial_state_sha256": state_hash, "initial_seed_sequence": json.dumps(init_seed),
+                                    "data_seed_sequence": json.dumps(sx), "noise_seed_sequence": json.dumps(sn)})
+                    if (rep+1) % 8 == 0 or rep+1 == study.spec["replicates"]:
+                        progress = dict(d=cfg.d, beta=cfg.beta, replicates_complete=rep+1,
+                                        sgd_runs_complete=n_completed, nonfinite_runs=n_failed, elapsed_seconds=perf_counter()-start)
+                        _save_json(output / "progress.json", progress)
+                        print(f"Comparisons d={cfg.d}, beta={cfg.beta:g}: {rep+1}/{study.spec['replicates']} replicates; {n_failed} nonfinite", flush=True)
+        pd.DataFrame(gf_diagnostics).to_csv(output / "gf_diagnostics.csv", index=False)
+        pd.DataFrame(checks).to_csv(output / "reference_checks.csv", index=False)
+        metadata.update(status="complete", completed_runs=n_completed, nonfinite_runs=n_failed,
+                        gf_runs=len(gf_diagnostics), max_dense_risk_difference=max_dense_risk_error,
+                        max_dense_bias_difference=max_dense_bias_error, reference_scope="replicate 0 at each d/beta; tight RK45 and DOP853 vs default GF")
+    except Exception as exc:
+        metadata.update(status="failed", error=f"{type(exc).__name__}: {exc}")
+        raise
+    finally:
+        metadata.update(elapsed_seconds=perf_counter()-start, peak_rss_mib=rss_mib())
+        _save_json(output / "comparisons_metadata.json", metadata)
+
+
+def run_stability(study, output):
+    output = Path(output)
+    if (output / "stability_metadata.json").exists():
+        raise FileExistsError("Stability stage already exists; use a fresh study directory")
+    s = study.spec["stability"]
+    metadata = stage_metadata(study, "stability")
+    metadata.update(classification=f"nonfinite numerical failure, else peak risk > {s['explosion_factor']}*max(1, initial risk), else stable_observed",
+                    caveat="Operational finite-window categories; stable_observed is not an accuracy or long-time stability guarantee",
+                    observation="Every SGD update; checkpoints share the SAME trajectory and are not independent trials",
+                    representative_selection="replicate 0 plus first observed example of each primary category at each checkpoint per condition; illustrative only")
+    _save_json(output / "stability_metadata.json", metadata)
+    n_records = 0
+    start = perf_counter()
+    try:
+        with CSVLog(output / "stability_traces.csv.gz") as traces, CSVLog(output / "stability_runs.csv.gz") as outcomes:
+            for cfg in study.models:
+                model = identity(cfg)
+                lam, B = make_diagonal_spectrum(cfg.d, cfg.beta, cfg.alpha, cfg.r)
+                for h in s["learning_rates"]:
+                    for batch in s["batch_sizes"]:
+                        scfg = SGDConfig(learning_rate=h, batch_size=batch, steps=s["steps"], save_every=1,
+                                         seed=study.spec["sgd_seed"], noise_std=study.spec["noise_std"])
+                        seen = set()
+                        for rep in range(s["replicates"]):
+                            W, b, init_seed = initial_state(cfg, rep)
+                            state_hash = hashlib.sha256(W.tobytes()+np.float64(b).tobytes()).hexdigest()
+                            trace = []
+                            failure_step = error = None
+                            tick = perf_counter()
+                            with warnings.catch_warnings(record=True) as observed_warnings:
+                                try:
+                                    solve_minibatch_sgd(W, b, lam, B, scfg, replicate=rep, delta=cfg.delta,
+                                                       risk_evaluator=cfg.risk_evaluator, observer=lambda *point: trace.append(point))
+                                except SGDStabilityError as exc:
+                                    failure_step, error = exc.step, str(exc)
+                            seconds = perf_counter()-tick
+                            primary = [(k, classify_trace(trace, failure_step, k, s["explosion_factor"])) for k in s["checkpoints"]]
+                            selected = rep == 0 or any(key not in seen for key in primary)
+                            seen.update(primary)
+                            common = {**model, "learning_rate": h, "batch_size": batch, "replicate": rep}
+                            if selected:
+                                for step, risk, bias in trace:
+                                    traces.write({**common, "step": step, "time": step*h, "samples": step*batch,
+                                                  "population_risk": risk, "gap_to_floor": risk-model["rank_floor"],
+                                                  "bias_mismatch": bias, "failure_step": failure_step,
+                                                  "final_status": primary[-1][1]})
+                            for factor in s["sensitivity_factors"]:
+                                cutoff = factor*max(1., trace[0][1])
+                                crossings = [point[0] for point in trace if point[1] > cutoff]
+                                for k in s["checkpoints"]:
+                                    prefix = [point for point in trace if point[0] <= k]
+                                    outcomes.write({**common, "checkpoint": k, "time_horizon": k*h,
+                                                    "samples_horizon": k*batch, "explosion_factor": factor,
+                                                    "status": classify_trace(trace, failure_step, k, factor),
+                                                    "initial_risk": trace[0][1], "maximum_observed_risk": max(p[1] for p in prefix),
+                                                    "checkpoint_risk": prefix[-1][1] if prefix[-1][0] == k else None,
+                                                    "first_crossing_step": crossings[0] if crossings and crossings[0] <= k else None,
+                                                    "failure_step": failure_step, "error": error,
+                                                    "seconds_full_run": seconds, "initial_state_sha256": state_hash,
+                                                    "initial_seed_sequence": json.dumps(init_seed),
+                                                    "bias_step_warning": bool(observed_warnings)})
+                                    n_records += 1
+                print(f"Stability d={cfg.d}, beta={cfg.beta:g}: all rates, batches and {s['replicates']} replicates complete", flush=True)
+        metadata.update(status="complete", unique_runs=len(study.models)*len(s["learning_rates"])*len(s["batch_sizes"])*s["replicates"],
+                        checkpoint_threshold_records=n_records)
+    except Exception as exc:
+        metadata.update(status="failed", error=f"{type(exc).__name__}: {exc}")
+        raise
+    finally:
+        metadata.update(elapsed_seconds=perf_counter()-start, peak_rss_mib=rss_mib())
+        _save_json(output / "stability_metadata.json", metadata)
+
+
+def read_frame(path):
+    frame = pd.read_csv(path)
+    converters = {name: lambda v: float(v) if v else np.nan for name in frame.select_dtypes("float").columns}
+    del frame
+    return pd.read_csv(path, converters=converters)
+
+
+def summarize_study(study, output):
+    output = Path(output)
+    for name in ("comparisons", "stability"):
+        meta = json.loads((output / f"{name}_metadata.json").read_text())
+        if meta["status"] != "complete" or meta["study_fingerprint"] != study.fingerprint:
+            raise ValueError("Both study stages must finish before reporting")
+    raw = read_frame(output / "trajectories.csv.gz")
+    runs = read_frame(output / "runs.csv")
+    n = study.spec["replicates"]
+    keys = ["condition_id", "model_id", "protocol", "d", "r", "rs", "alpha", "beta", "learning_rate", "batch_size", "rank_floor"]
+    metrics = ["population_risk", "gap_to_floor", "bias_mismatch", "gf_population_risk", "gf_gap_to_floor", "risk_error", "gap_error", "bias_error"]
+    records = []
+    for group_key, g in raw.groupby(keys+["progress"], sort=False):
+        row = dict(zip(keys+["progress"], group_key))
+        if g.replicate.duplicated().any():
+            raise ValueError("Duplicate replicate at a condition/progress point")
+        row.update(time=float(g.time.iloc[0]), samples=int(g.samples.iloc[0]))
+        for metric in metrics:
+            stats = mean_interval(g[metric], n)
+            row.update({f"{metric}_{key}": value for key, value in stats.items() if key not in ("n", "n_planned")})
+        row.update(n_available=len(g), n_planned=n)
+        records.append(row)
+    summary = pd.DataFrame(records)
+    summary.to_csv(output / "summary.csv.gz", index=False)
+    # Use planned endpoints, never the last available point of a failed run.
+    endpoint_rows = raw.merge(runs[["condition_id", "replicate", "steps_planned"]], on=["condition_id", "replicate"], validate="many_to_one")
+    endpoint_rows = endpoint_rows[endpoint_rows.step == endpoint_rows.steps_planned]
+    endpoints = []
+    for c in study.conditions:
+        g = endpoint_rows[endpoint_rows.condition_id == c["condition_id"]]
+        cfg, scfg = SimulationConfig(**c["model"]), SGDConfig(**c["sgd"])
+        row = {**identity(cfg), "condition_id": c["condition_id"], "protocol": c["protocol"],
+               "learning_rate": scfg.learning_rate, "batch_size": scfg.batch_size,
+               "time": c["final_time"], "samples": c["samples"], "n_available": len(g), "n_planned": n}
+        for metric in metrics:
+            row.update({f"{metric}_{key}": value for key, value in mean_interval(g[metric], n).items() if key not in ("n", "n_planned")})
+        endpoints.append(row)
+    endpoints = pd.DataFrame(endpoints)
+    endpoints.to_csv(output / "endpoint_summary.csv", index=False)
+    # Paired beta contrasts at equal axis/budget/rate/batch and initialization.
+    contrasts = []
+    beta_ref = study.constraint.beta_values[0]
+    contrast_keys = ["protocol", "d", "r", "rs", "learning_rate", "batch_size"]
+    for key in runs[contrast_keys].drop_duplicates().itertuples(index=False, name=None):
+        selected = np.logical_and.reduce([endpoint_rows[name].eq(value) for name, value in zip(contrast_keys, key)])
+        group = endpoint_rows[selected]
+        baseline = group[group.beta == beta_ref]
+        for beta in study.constraint.beta_values[1:]:
+            other = group[group.beta == beta]
+            paired = other.merge(baseline, on="replicate", suffixes=("", "_baseline"), validate="one_to_one")
+            for metric in ("population_risk", "gap_to_floor", "gf_population_risk", "gf_gap_to_floor"):
+                stats = mean_interval(paired[metric]-paired[metric+"_baseline"], n)
+                contrasts.append({**dict(zip(contrast_keys, key)), "beta": beta, "baseline_beta": beta_ref,
+                                  "metric": metric, **stats})
+    pd.DataFrame(contrasts).to_csv(output / "paired_beta_contrasts.csv", index=False)
+    stability = read_frame(output / "stability_runs.csv.gz")
+    probabilities = []
+    group_keys = ["d", "r", "rs", "alpha", "beta", "learning_rate", "batch_size", "checkpoint", "explosion_factor"]
+    for key, group in stability.groupby(group_keys, sort=False):
+        assert len(group) == study.spec["stability"]["replicates"] and not group.replicate.duplicated().any()
+        for status in STATUSES:
+            count = int((group.status == status).sum())
+            low, high = wilson_interval(count, len(group))
+            probabilities.append({**dict(zip(group_keys, key)), "status": status, "count": count, "n": len(group),
+                                  "probability": count/len(group), "wilson95_low": low, "wilson95_high": high})
+    pd.DataFrame(probabilities).to_csv(output / "stability_probabilities.csv.gz", index=False)
+    transitions = []
+    primary = stability[stability.explosion_factor == study.spec["stability"]["explosion_factor"]]
+    transition_keys = [k for k in group_keys if k not in ("checkpoint", "explosion_factor")]
+    checkpoints = study.spec["stability"]["checkpoints"]
+    order = dict(zip(STATUSES, range(3)))
+    for key, group in primary.groupby(transition_keys, sort=False):
+        table = group.pivot(index="replicate", columns="checkpoint", values="status")
+        for earlier, later in zip(checkpoints[:-1], checkpoints[1:]):
+            assert all(order[b] >= order[a] for a, b in zip(table[earlier], table[later]))
+            for before in STATUSES:
+                denominator = int((table[earlier] == before).sum())
+                for after in STATUSES:
+                    count = int(((table[earlier] == before) & (table[later] == after)).sum())
+                    low, high = wilson_interval(count, denominator) if denominator else (np.nan, np.nan)
+                    transitions.append({**dict(zip(transition_keys, key)), "from_step": earlier, "to_step": later,
+                                        "from_status": before, "to_status": after, "count": count,
+                                        "n_from_status": denominator, "n_total": len(table),
+                                        "conditional_fraction": count/denominator if denominator else np.nan,
+                                        "wilson95_low": low, "wilson95_high": high})
+    pd.DataFrame(transitions).to_csv(output / "stability_transitions.csv.gz", index=False)
+    timings = runs.groupby(["protocol", "d"], as_index=False).agg(
+        sgd_seconds=("seconds", "sum"), risk_seconds=("risk_seconds", "sum"), runs=("replicate", "size"),
+        updates_planned=("steps_planned", "sum"), samples_planned=("samples_planned", "sum"))
+    timings = timings.merge(pd.read_csv(output / "runtime_projection.csv"), on=["protocol", "d"], validate="one_to_one")
+    timings.to_csv(output / "runtime_actual_vs_pilot.csv", index=False)
+    _save_json(output / "analysis_metadata.json", dict(code=_code_version(), confidence_level=.95,
+               mean_intervals="pointwise Student-t; paired errors/contrasts use per-replicate differences",
+               missingness="Unconditional mean/CI suppressed unless all planned replicates are available; mean_available retains conditional descriptive evidence",
+               stability_intervals="Marginal Wilson 95% intervals, not simultaneous over categories or settings",
+               dependence="Paired settings and repeated checkpoints are not additional independent replicates",
+               claims="Descriptive finite-dimensional finite-horizon evidence; no scaling-law fitting"))
+    return summary, endpoints
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", default="configs/sgd_spectral_study.json")
@@ -270,7 +635,14 @@ def main():
         run_pilot(study, output)
     if args.phase != "pilot":
         require_pilot(study, output)
-        raise NotImplementedError("Comparison/stability stages are being added after pilot validation")
+        if args.phase in ("comparisons", "all"):
+            run_comparisons(study, output)
+        if args.phase in ("stability", "all"):
+            run_stability(study, output)
+        if args.phase in ("report", "all"):
+            summarize_study(study, output)
+            from scripts.plot_sgd_spectral import plot_study
+            plot_study(study, output)
 
 
 if __name__ == "__main__":

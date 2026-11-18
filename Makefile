@@ -116,3 +116,8 @@ demo-sgd:
 SGD_VALIDATION_DIR ?= results/sgd-validation-local
 validate-sgd:
 	$(THREAD_ENV) $(PYTHON) -m scripts.validate_sgd --output "$(SGD_VALIDATION_DIR)"
+
+SGD_SPECTRAL_DIR ?= results/sgd-spectral-local
+.PHONY: validate-sgd-spectral
+validate-sgd-spectral:
+	$(THREAD_ENV) $(PYTHON) -m scripts.sgd_spectral_study --output "$(SGD_SPECTRAL_DIR)"

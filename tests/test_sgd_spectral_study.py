@@ -3,9 +3,11 @@ import json
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 import pytest
 
-from scripts.sgd_spectral_study import Study, classify_trace, mean_interval, wilson_interval
+from scripts.sgd_spectral_study import (Study, classify_trace, mean_interval, wilson_interval,
+    verify_floors, run_comparisons, run_stability, summarize_study, read_frame, require_pilot)
 from src.dgps import make_diagonal_spectrum
 from src.sgd import SGDConfig, SGDStabilityError, solve_minibatch_sgd
 from src.sgd_experiments import initial_state
@@ -99,3 +101,116 @@ def test_invalid_study_settings(key, value):
     s[key] = value
     with pytest.raises(ValueError):
         Study(s)
+
+
+def tiny_spec():
+    s = spec()
+    s.update(models=[dict(d=4, r=2, rs=1)], replicates=2, learning_rates=[.001, .002],
+             batch_sizes=[8, 32], fixed_time=.016, sample_budget=256, time_intervals=4, budget_intervals=4)
+    s["stability"].update(learning_rates=[.01, .1], batch_sizes=[1, 8], steps=8,
+                           checkpoints=[2, 4, 8], replicates=2, sensitivity_factors=[10., 100.])
+    return s
+
+
+def unit_projection(output):
+    # Test fixture only: performance measurements are made by the separate real pilot.
+    pd.DataFrame([dict(protocol=p, d=4, projected_sgd_seconds=0.)
+                  for p in ("fixed_time", "fixed_budget")]).to_csv(output/"runtime_projection.csv", index=False)
+
+
+@pytest.fixture
+def small_study(tmp_path):
+    study = Study(tiny_spec())
+    unit_projection(tmp_path)
+    run_comparisons(study, tmp_path)
+    run_stability(study, tmp_path)
+    summarize_study(study, tmp_path)
+    return study, tmp_path
+
+
+def test_common_floors_include_correct_teacher_rank():
+    floors = verify_floors(Study(spec()))
+    for _, g in floors.groupby("d"):
+        np.testing.assert_allclose(g.rank_floor, g.rank_floor.iloc[0], rtol=1e-14, atol=1e-15)
+        np.testing.assert_allclose(g.rank_floor, g.attainable_dense_floor, rtol=1e-14, atol=1e-15)
+    assert floors.groupby("d").rank_floor.first().nunique() == 3
+
+
+def test_full_small_study_pairing_axes_grouping_and_gap_uncertainty(small_study):
+    study, output = small_study
+    raw = read_frame(output/"trajectories.csv.gz")
+    runs = read_frame(output/"runs.csv")
+    assert len(runs) == 48 and runs.status.eq("stable_observed").all()
+    assert runs.groupby("replicate").initial_state_sha256.nunique().eq(1).all()
+    for _, g in raw.groupby(["model_id", "learning_rate", "batch_size", "replicate", "step"]):
+        # Different protocols are the exact same stochastic path at common steps.
+        assert g.population_risk.nunique() == 1 and g.bias_mismatch.nunique() == 1
+    np.testing.assert_allclose(raw.gap_error, raw.risk_error, atol=1e-15)
+    np.testing.assert_allclose(raw.population_risk-raw.rank_floor, raw.gap_to_floor, atol=1e-15)
+    summary = read_frame(output/"summary.csv.gz")
+    assert summary.n_available.eq(2).all() and summary.n_planned.eq(2).all()
+    assert len(summary.condition_id.unique()) == len(study.conditions)
+    np.testing.assert_allclose(summary.population_risk_sd, summary.gap_to_floor_sd, atol=1e-14)
+    np.testing.assert_allclose(summary.population_risk_ci95_low-summary.rank_floor, summary.gap_to_floor_ci95_low, atol=1e-14)
+    endpoints = read_frame(output/"endpoint_summary.csv")
+    assert endpoints[endpoints.protocol == "fixed_time"].time.eq(.016).all()
+    assert endpoints[endpoints.protocol == "fixed_budget"].samples.eq(256).all()
+    assert endpoints[endpoints.protocol == "fixed_budget"].time.nunique() > 1
+    probabilities = read_frame(output/"stability_probabilities.csv.gz")
+    keys = ["d", "beta", "learning_rate", "batch_size", "checkpoint", "explosion_factor"]
+    np.testing.assert_allclose(probabilities.groupby(keys).probability.sum(), 1.)
+    assert probabilities.n.eq(2).all()  # checkpoints and thresholds never inflate n
+    transitions = read_frame(output/"stability_transitions.csv.gz")
+    assert transitions.n_total.eq(2).all()
+    with pytest.raises(FileExistsError):
+        run_comparisons(study, output)
+
+
+def test_missing_final_replicate_is_not_replaced_by_its_last_observation(tmp_path, monkeypatch):
+    from scripts import sgd_spectral_study as module
+    from src.risk import population_risk
+    original = module.solve_minibatch_sgd
+    def failing(W, b, lam, B, scfg, **kwargs):
+        if scfg.batch_size == 32 and scfg.learning_rate == .002 and kwargs["replicate"] == 1:
+            risk, bias = population_risk(W, b, lam, B)
+            kwargs["observer"](0, risk, bias)
+            raise SGDStabilityError(1, "test missing endpoint")
+        return original(W, b, lam, B, scfg, **kwargs)
+    monkeypatch.setattr(module, "solve_minibatch_sgd", failing)
+    study = Study(tiny_spec())
+    unit_projection(tmp_path)
+    run_comparisons(study, tmp_path)
+    run_stability(study, tmp_path)
+    summarize_study(study, tmp_path)
+    endpoints = read_frame(tmp_path/"endpoint_summary.csv")
+    partial = endpoints[(endpoints.batch_size == 32) & (endpoints.learning_rate == .002)]
+    assert partial.n_available.eq(1).all()
+    assert partial.population_risk_mean.isna().all() and partial.population_risk_ci95_high.isna().all()
+    assert partial.population_risk_mean_available.notna().all()
+    contrasts = read_frame(tmp_path/"paired_beta_contrasts.csv")
+    assert contrasts[(contrasts.batch_size == 32) & (contrasts.learning_rate == .002)]["mean"].isna().all()
+
+
+def test_pilot_gate_checks_config_and_projected_cost(tmp_path):
+    study = Study(tiny_spec())
+    path = tmp_path/"pilot_complete.json"
+    path.write_text(json.dumps(dict(study_fingerprint="wrong", projected_sgd_seconds=1)))
+    with pytest.raises(ValueError, match="different settings"):
+        require_pilot(study, tmp_path)
+    path.write_text(json.dumps(dict(study_fingerprint=study.fingerprint, projected_sgd_seconds=1e9)))
+    with pytest.raises(ValueError, match="runtime budget"):
+        require_pilot(study, tmp_path)
+
+
+def test_plotting_uses_saved_tables_without_simulation(small_study, monkeypatch):
+    from scripts.plot_sgd_spectral import plot_study
+    from scripts import sgd_spectral_study as module
+    study, output = small_study
+    # Compact synthetic timing tables; simulation results above are real.
+    pd.DataFrame([dict(d=4, batch_size=b, median_seconds_per_update=.001) for b in (8,32)]).to_csv(output/"pilot_summary.csv", index=False)
+    pd.DataFrame([dict(protocol=p, d=4, sgd_seconds=.1, projected_sgd_seconds=.1) for p in ("fixed_time","fixed_budget")]).to_csv(output/"runtime_actual_vs_pilot.csv", index=False)
+    monkeypatch.setattr(module, "solve_minibatch_sgd", lambda *a, **k: pytest.fail("plotting simulated"))
+    monkeypatch.setattr(module, "gf_solve", lambda *a, **k: pytest.fail("plotting integrated GF"))
+    plot_study(study, output)
+    for name in ("fixed_budget_curves_linear.png", "fixed_time_endpoints_gap_to_floor.pdf", "stability_counts_step_8.png"):
+        assert (output/"figures"/name).stat().st_size > 1000
