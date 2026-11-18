@@ -1,0 +1,25 @@
+{
+  "reference": "src.optimizer_experiments._trajectory",
+  "joint_paths": 192,
+  "finite_states": 45513,
+  "maximum_absolute_errors": {
+    "population_risk": 0.0,
+    "bias_mismatch": 0.0
+  },
+  "matched_status_counts": {
+    "bounded_finite": 165,
+    "nonfinite": 27
+  },
+  "matched_last_finite_steps": 192,
+  "matched_failure_steps_including_missing": 192,
+  "exact_observations": [
+    "step",
+    "population_risk",
+    "bias_mismatch"
+  ],
+  "seed_sequences_matched": [
+    "initial",
+    "data",
+    "noise"
+  ]
+}
