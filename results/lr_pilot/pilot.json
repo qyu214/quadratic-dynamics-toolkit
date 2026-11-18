@@ -1,0 +1,13 @@
+{
+  "elapsed_driver_seconds": 10.693393250010558,
+  "trajectory_count": 555,
+  "status_counts_over_grid": {
+    "bounded_finite": 520,
+    "nonfinite": 26,
+    "exploding_finite": 9
+  },
+  "upper_bound_trajectories": 606,
+  "upper_bound_updates": 150816,
+  "projected_loop_seconds": 4.041788677786826,
+  "calibration_constant": 0.18101933598375625
+}

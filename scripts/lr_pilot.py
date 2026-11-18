@@ -132,15 +132,20 @@ def save_figures(out,table,tuning,scale):
         case=tuning[(tuning.case==row.case) & (tuning.phase=="tuning")].drop_duplicates("lr")
         valid=(case.n_completed==case.n) & case.mean_risk.notna()
         risky=case.n_unstable>0
-        # symlog handles huge finite excursions while keeping risk near 0 readable.
+        # Show unscored outcomes above the panel at their actual tested rate.
         ax.scatter(case.loc[valid & ~risky,"lr"],case.loc[valid & ~risky,"mean_risk"],color="#14538b",s=25)
         ax.scatter(case.loc[valid & risky,"lr"],case.loc[valid & risky,"mean_risk"],color="#a35412",marker="^",s=32)
         ax.scatter(case.loc[~valid,"lr"],[.97]*int((~valid).sum()),transform=ax.get_xaxis_transform(),
                    color="#a22c33",marker="x",clip_on=False)
         ax.axvline(row.best_lr,ls=":",color="#14538b")
-        ax.set(xscale="log",yscale="symlog",title=row.case,xlabel="Matrix rate η",ylabel="Tuning mean risk")
+        values=case.loc[valid, "mean_risk"]
+        if len(values) and values.min()>0 and values.max()>100*values.median():
+            ax.set_yscale("log")
+        ax.set(xscale="log", title=row.case, xlabel="Matrix rate η", ylabel="Tuning mean risk")
+        ax.set_xlim(.8*tuning.lr.min(),1.25*tuning.lr.max())
         ax.grid(alpha=.18)
-    fig.suptitle("Finite-budget SGD tuning     • bounded    ▲ finite growth    × incomplete at top    ⋮ selected rate",fontsize=13)
+    fig.suptitle("Finite-budget SGD tuning",fontsize=14)
+    fig.supxlabel("Dots: bounded. Triangles: complete cohort with finite growth. Crosses at top: incomplete cohort. Dotted line: selected rate.", fontsize=9)
     fig.savefig(out/"risk_profiles.png",dpi=150)
     fig.savefig(out/"risk_profiles.pdf")
     fig=Figure(figsize=(9.5,4.2),layout="constrained")
@@ -163,6 +168,7 @@ def save_figures(out,table,tuning,scale):
            title="Common calibration across dimensions, batches and initialization")
     ax.tick_params(axis="x",rotation=25)
     ax.legend(fontsize=8,ncol=2);ax.grid(axis="y",alpha=.2)
+    fig.supxlabel("Approximate paired 95% t intervals over six evaluation seeds. A cross at the top marks missing endpoints.", fontsize=9)
     fig.savefig(out/"calibrated_scales.png",dpi=150)
     fig.savefig(out/"calibrated_scales.pdf")
 
