@@ -1,0 +1,12 @@
+{
+  "before_simulation_peak_mib": 168.90625,
+  "simulation_peak_mib": 199.65625,
+  "total_seconds": 3.047682208009064,
+  "complete_peak_mib": 244.078125,
+  "simulation_seconds": 2.4531029170029797,
+  "sum_solver_seconds": 2.4475917909876443,
+  "sum_risk_seconds": 0.05072158499388024,
+  "nfev": 53154,
+  "accepted_steps": 8856,
+  "largest_retained_state_mib": 10.063728332519531
+}

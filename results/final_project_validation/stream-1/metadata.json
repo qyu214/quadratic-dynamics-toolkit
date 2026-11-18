@@ -1,0 +1,37 @@
+{
+  "status": "complete",
+  "created_utc": "20261118T021424.788391Z",
+  "workers": 1,
+  "solver": "Project 3 low-rank population GF / scipy",
+  "methods": [
+    "RK45"
+  ],
+  "diagnostics": "solver_diagnostics.csv; accepted steps differ from saved output points",
+  "rng": "PCG64 / SeedSequence(seed, d, rs, replicate)",
+  "pairing": "same W0/b0 for equal seed, d, rs, replicate and initialization settings",
+  "gf_convention": "Main-text risk ||Sigma^(1/2)(WW.T/rs-B)Sigma^(1/2)||_F^2 + e^2/2",
+  "code": {
+    "commit": "1d87371bfd5bbc12f9dcef942f0007d4a99dc975",
+    "tracked_files_modified": false
+  },
+  "environment": {
+    "python": "3.13.15",
+    "platform": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "pandas": "3.1.1",
+    "matplotlib": "3.11.2"
+  },
+  "thread_environment": {
+    "OPENBLAS_NUM_THREADS": "1",
+    "VECLIB_MAXIMUM_THREADS": "1",
+    "OMP_NUM_THREADS": "1",
+    "MKL_NUM_THREADS": "1"
+  },
+  "uncertainty": "pointwise Student-t 95% CI; SD/MCSE/CI undefined for one replicate",
+  "log_plot": "omits t=0, nonpositive means/floors, and intervals with nonpositive lower bounds",
+  "simulation_seconds": 2.4685153330065077,
+  "trajectory_count": 9,
+  "timepoint_rows": 1449,
+  "elapsed_seconds": 2.9582684580091154
+}

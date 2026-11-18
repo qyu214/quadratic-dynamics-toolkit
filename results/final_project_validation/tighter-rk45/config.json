@@ -1,0 +1,36 @@
+{
+  "study_id": "final_project_validation",
+  "base": {
+    "d": 256,
+    "r": 128,
+    "rs": 32,
+    "time_max": 80.0,
+    "time_grid": "log",
+    "time_start": 0.02,
+    "n_time_points": 161,
+    "replicates": 3,
+    "seed": 20261019,
+    "initialization_std": "paper",
+    "bias_initialization": "normal",
+    "method": "RK45",
+    "risk_evaluator": "auto",
+    "state_storage": "stream",
+    "delta": 0.05,
+    "rtol": 1e-10,
+    "atol": 1e-12
+  },
+  "constrained_sweep": {
+    "relation": "alpha+beta",
+    "c": 0.7,
+    "beta_values": [
+      0.1,
+      0.35,
+      0.6
+    ]
+  },
+  "workers": 1,
+  "plot_scales": [
+    "linear",
+    "loglog"
+  ]
+}

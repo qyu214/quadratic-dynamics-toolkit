@@ -93,6 +93,15 @@ benchmark-numerics:
 report-numerics:
 	$(THREAD_ENV) $(PYTHON) -m scripts.report_numerics --input "$(BENCHMARK_DIR)"
 
+# Integrated final-project scenario and reproducible validation (UI deps required).
+VALIDATION_DIR ?= results/final_project_validation-local
+.PHONY: demo-final validate-final
+demo-final:
+	$(THREAD_ENV) $(PYTHON) -m src.experiments --config configs/final_project_validation.json
+
+validate-final:
+	$(THREAD_ENV) $(PYTHON) -m scripts.validate_final_project --output "$(VALIDATION_DIR)" --repeats $(REPEATS)
+
 # Optional local research UI: install requirements-ui.txt first.
 UI_PORT ?= 8501
 .PHONY: ui

@@ -12,19 +12,23 @@ solvers, studies, performance optimizations, benchmarks, results, and tests.
 The original repository is unchanged. Phase 1 development is on
 `feature/phase1-configurable-simulations`; numerical performance work builds on it
 on `feature/performance-numerics`. The constrained-sweep branch combines that
-backend with `feature/streamlit-research-ui`; `main` remains the Project 3 baseline.
+backend with `feature/streamlit-research-ui`. Final integration and validation
+are prepared on `feature/final-project-validation`; `main` remains the Project 3
+baseline until the consolidated change is approved.
 
 ## Quick start
 
-Python 3.13 is the tested version (the code requires Python 3.10 or newer).
+Use Python 3.13 for the validated final-project environment. The Streamlit UI
+requires Python 3.11 or newer; the exact tested numerical package versions
+require Python 3.12 or newer. Other environments have not been validated here.
 
 ```bash
 git clone https://github.com/qyu214/quadratic-dynamics-toolkit.git
 cd quadratic-dynamics-toolkit
-git switch feature/constrained-parameter-sweeps
+git switch feature/final-project-validation
 python3.13 -m venv .venv
 source .venv/bin/activate
-python -m pip install -r requirements.txt
+python -m pip install -r requirements-ui.txt
 make test
 make demo
 ```
@@ -62,8 +66,22 @@ still needs just `requirements.txt`.
 The starting settings are deliberately small: `d=16`, `r=8`, `rs=4`,
 `alpha=beta=0.35`, `T=10`, 41 saved times and two initializations. The sidebar
 also exposes the master seed, Gaussian initialization scale, normal/zero bias,
-linear/log/explicit time grids, and worker count. The UI retains Phase 1's
-`rtol=1e-8`, `atol=1e-10` and `delta=0.05`; it does not change solver settings.
+linear/log/explicit time grids, and worker count. The UI defaults remain RK45,
+`auto` risk evaluation, `retained` storage, `rtol=1e-8`, `atol=1e-10` and
+`delta=0.05`.
+
+The optional **Advanced Numerical Settings** sidebar section exposes the existing
+solver method (`RK45`, `DOP853`, or small-system `LSODA`), risk evaluator
+(`auto`, `blocked`, `dense`), state storage (`retained`, `stream`), `rtol`, and
+`atol`. These settings apply to every condition in any experiment mode. Invalid
+tolerances or unsupported LSODA state sizes disable Run using the backend's
+existing validation. The bias timescale stays at 0.05.
+
+Editing a numerical control never starts integration. After a completed run,
+its plots and downloads continue to represent its saved settings; a notice
+identifies changed controls. Press **Run Simulation** to compute the edited
+settings. **Results tables → Solver diagnostics** shows the saved run's solver
+work and timings, which can also be downloaded as CSV.
 
 Choose one of four modes:
 
@@ -396,3 +414,33 @@ New solver/storage/risk settings participate in condition IDs. Existing JSON
 files remain valid; their IDs are recomputed under the expanded schema, while
 the random-seed convention stays unchanged. Benchmarks are machine-specific;
 read [the full tables](docs/BENCHMARK_TABLES.md) before extrapolating to a new study.
+## Final project integration and demo
+
+The checked scenario is `alpha + beta = 0.7`, beta values `[0.1, 0.35, 0.6]`,
+`d=256`, `r=128`, `rs=32`, and `T=80`. It uses three paired initializations,
+161 log-grid outputs and unchanged RK45 tolerances. All three rank floors are
+approximately `0.095631807356665`. The learning curves differ even though their
+representational floors agree.
+
+```bash
+make demo-final                    # Saves a standard run visible in the UI picker.
+make ui                            # Open a saved run, or enter the scenario and Run.
+make test                          # Full UI coverage requires requirements-ui.txt.
+
+# Fresh validation directory: timing repeats, full-size UI checks, saved evidence.
+make validate-final VALIDATION_DIR=results/final-validation-recheck
+```
+
+[configs/final_project_validation.json](configs/final_project_validation.json)
+contains the complete scenario. `make validate-final` uses three independent
+process timing repeats per storage mode with the same three model replicates,
+checks the common floor independently, compares all risk/bias samples and solver
+work, and runs both modes through Streamlit AppTest. It also records one tighter
+RK45 run as a sensitivity check. Use a fresh output directory for each validation.
+
+[The final validation report](docs/FINAL_PROJECT_VALIDATION.md) gives the exact
+results, remaining limitations and a demo rehearsal guide.
+[The consolidation plan](docs/INTEGRATION_PLAN.md) explains PRs #1–#4 and proposes
+one reviewed change against main; no merges have been performed in this stage.
+`requirements-demo.txt` is an optional exact package snapshot for the Python 3.13
+demo environment; the existing flexible CLI/UI requirements remain available.
