@@ -61,10 +61,10 @@ Set `estimator="oracle_raw"` for the control that holds the population trace fix
 
 ## Experimental Optimizer Explorer
 
-On `feature/optimizer-explorer`, the Streamlit workspace compares SGD, momentum SGD with optional Nesterov, exact-polar Muon and polynomial Muon. The scientific pilot covers dimensions 16, 32 and 64. For a first look at measured results, open the [pilot report with figures](docs/OPTIMIZER_PILOT.md). The [mathematical specification](docs/OPTIMIZER_DESIGN.md) gives the update equations and links to the two reference implementations.
+The Streamlit workspace compares SGD, momentum SGD with optional Nesterov, exact-polar Muon and polynomial Muon. Each optimizer supports Trainable Bias, Exact Centering and the advanced Oracle Recentered diagnostic. The new study compares these choices with matched weights and fresh samples. The original optimizer pilot covers dimensions 16, 32 and 64. [Centering study and figures](docs/OPTIMIZER_CENTERING_RESULTS.md) · [Original optimizer pilot](docs/OPTIMIZER_PILOT.md) · [Optimizer conventions](docs/OPTIMIZER_DESIGN.md)
 
 ```bash
-git switch feature/optimizer-explorer
+git switch feature/optimizer-centering-modes
 python3.13 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements-ui.txt
@@ -76,9 +76,11 @@ make ui
 
 Open the local address printed by Streamlit and choose **Workspace → Optimizer Explorer**. In **Compare optimizers**, select the methods and set a matrix learning rate, bias rule, bias rate and batch size for each. Momentum methods expose the momentum coefficient and Nesterov option. The Muon methods expose shape scaling. Polynomial Muon additionally exposes iteration count, arithmetic precision and a preset using PyTorch matrix defaults with auxiliary scalar Adam. For a controlled comparison keep the scalar update and bias learning rate identical across methods.
 
-Choose fixed updates or a fixed number of fresh samples. For sample budgets, each selected batch size must divide the budget exactly. **Run optimizer experiment** saves a new bundle. Afterward you can switch the plotted quantity between risk, gap above floor, bias and runtime, and the horizontal axis between updates and samples. The controls use the saved trajectory summaries. Bias mismatch measures the signed difference between the trained bias and the model's population centering term. New bundles also include the trained scalar bias. Endpoint tables provide within-replicate differences for each pair of methods. **Parameter sweep** expands a list of values for a chosen hyperparameter.
+Choose **Compare centering modes** to hold one optimizer fixed. Select the trainable random and balanced baselines, Exact Centering, or Oracle Recentered. An optional comma-separated matrix learning-rate grid crosses the selected conditions with every rate. In the other experiment modes, **Centering mode** in the model controls applies the same strategy to every optimizer. The trainable model also supports zero bias initialization.
 
-**Open an optimizer run** lists local runs and the checked-in pilot cases. Try **optimizer_pilot/heldout_d32_beta0.35** to inspect eight paired replicates. Use **Configuration and downloads** for the settings, trajectory CSVs and complete ZIP, or download the displayed figure. Select **Population gradient flow** to return to the GF workspace.
+Choose fixed updates or a fixed number of fresh samples. For sample budgets, each selected batch size must divide the budget exactly. **Run optimizer experiment** saves a new bundle. **Trajectories** displays total risk, feature risk, squared bias mismatch divided by two, signed mismatch, learned scalar bias, floor gap, or time. The two structural modes enforce zero mismatch and have no learned scalar. **Stability** displays outcomes for all planned replicates. **Learning-rate sensitivity** compares planned endpoints while holding the other settings fixed. These views, plot filters and downloads use saved results. Endpoint tables include paired differences. **Parameter sweep** expands a list of values for a chosen hyperparameter.
+
+**Open an optimizer run** lists local experiments and the checked-in studies. Try **optimizer_centering_study/sgd_checkpoint** for a small comparison or **optimizer_centering_study/four_optimizer_comparison** for all four methods. Use **Configuration and downloads** for the settings, trajectory CSVs and complete ZIP, or download the displayed figure. Select **Population gradient flow** to return to the GF workspace.
 
 The CLI uses the same runner. The demo prints its new bundle directory under `results/optimizers/`. To replay a saved run, pass its `resolved_config.json` as the positional argument and choose a fresh output directory.
 
