@@ -65,7 +65,7 @@ also exposes the master seed, Gaussian initialization scale, normal/zero bias,
 linear/log/explicit time grids, and worker count. The UI retains Phase 1's
 `rtol=1e-8`, `atol=1e-10` and `delta=0.05`; it does not change solver settings.
 
-Choose one of three modes:
+Choose one of four modes:
 
 1. **Single simulation:** run the sidebar settings and requested replicates.
 2. **Single-parameter sweep:** choose a parameter and enter comma-separated
@@ -77,6 +77,10 @@ Choose one of three modes:
    and seed. Use `paper` or a positive number in the initialization-std column.
    Table edits are preserved when switching modes. Labels and conditions must
    be unique; use replicates instead of repeating an identical condition.
+4. **Constrained sweep:** choose **α + β = c** or **α + 2β = c**, enter `c`
+   and comma-separated beta values, then inspect the expanded preview. Alpha is
+   derived for every beta. Shared alpha/beta controls are disabled in this mode;
+   all other shared settings, replicates and seeds still apply.
 
 The preview shows the resolved conditions and number of trajectories. Invalid
 settings disable **Run Simulation** and display the validation error. Larger
@@ -99,7 +103,8 @@ This also works after closing and reopening the app.
 
 Use **Download displayed PNG/PDF** for the currently selected plot. The
 configuration/downloads tab offers raw CSV, summaries, endpoints, input and
-resolved JSON configurations, conditions, and reproducibility metadata. You can
+resolved JSON configurations, conditions, solver diagnostics (when available),
+and reproducibility metadata. You can
 also prepare a complete ZIP. The ZIP contains the saved Phase 1 bundle and its
 original risk figures; the displayed gap/filtered figure is downloaded separately.
 Downloads always refer to the completed run, not unsimulated changes in the controls.
@@ -149,10 +154,11 @@ To vary just one parameter, replace `conditions` with:
 "sweep": {"parameter": "beta", "values": [0.1, 0.35, 0.6]}
 ```
 
-`alpha` stays fixed in this sweep. There is no implicit `alpha + beta` constraint
-in the new interface. To impose one, specify the desired pairs in `conditions`.
+`alpha` stays fixed in an ordinary sweep. For a coupled spectral constraint,
+use `constrained_sweep` as described below.
 `sweep` accepts any simulation setting listed below; it does not form a Cartesian
-product. Provide `conditions` or `sweep`, not both. With neither, `base` runs once
+product. Provide only one of `conditions`, `sweep`, or `constrained_sweep`.
+Without any of them, `base` runs once
 with its configured number of replicates. Duplicate configurations and labels,
 unknown keys, and invalid values are rejected before simulation.
 
@@ -213,6 +219,54 @@ raw = simulate(SimulationConfig(alpha=0.5, beta=0.2, d=32, r=12, rs=8,
 Use the CLI or an `if __name__ == "__main__":` guard for multiprocessing scripts.
 Use one worker for interactive Python sessions; an interactive notebook is outside
 Phase 1.
+
+## Constrained spectral sweeps
+
+Start with [configs/constrained_sweep_demo.json](configs/constrained_sweep_demo.json).
+Keep other model/solver settings in `base` and specify the constraint:
+
+```json
+"constrained_sweep": {
+  "relation": "alpha+beta",
+  "c": 0.7,
+  "beta_values": [0.1, 0.35, 0.6]
+}
+```
+
+This produces `(alpha, beta) = (0.6, 0.1), (0.35, 0.35), (0.1, 0.6)`, in
+input order, with ordinary float64 rounding. For `alpha + 2*beta = c`, use
+`"relation": "alpha+2*beta"`; for example `c=0.7` and beta values `[0.1, 0.2, 0.3]`
+give alphas `[0.5, 0.3, 0.1]`. Both modes override `base.alpha` and `base.beta`.
+The shared rank, dimension, initialization, seed, replicates, grid and solver
+options are validated by the existing configuration code for every condition.
+
+`c` and beta values must be finite and nonnegative. The beta list must be
+nonempty and unique, with `beta <= c` or `beta <= c/2`, respectively. Zero alpha,
+zero beta and `c=0` are allowed. Negative derived alpha is rejected, never clipped.
+Invalid entries reject the whole experiment; no partial sweep is run. Arbitrary
+constraint expressions are not evaluated. Condition IDs still depend on the
+resolved numerical settings, so explicit conditions using the same resolved values have the same IDs.
+
+```bash
+# Validation and complete preview; no solver call or output directory creation.
+python -m src.experiments --config configs/constrained_sweep_demo.json --preview
+
+# Run and save through the usual backend.
+make experiment CONFIG=configs/constrained_sweep_demo.json WORKERS=1
+```
+
+In Streamlit, select **Constrained sweep**. The preview opens automatically and
+updates without running the solver. Select **Run Simulation** to execute. Plot
+options and downloads continue to use the saved result.
+
+For both CLI and UI runs, `config.json` records the constraint, constant and beta
+list; `resolved_config.json` and `conditions.json` contain every derived alpha/beta
+pair. Both input and resolved configs can be replayed with the existing CLI.
+UI `config.json` expands shared defaults while retaining the constraint recipe.
+Raw trajectories, summaries, metadata, diagnostics and figures use the existing
+format. Older saved runs without a diagnostics CSV remain loadable.
+
+See [the constrained-sweep verification report](docs/CONSTRAINED_SWEEPS.md).
 
 ## Outputs and reproducibility
 
