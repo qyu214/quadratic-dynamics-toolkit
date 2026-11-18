@@ -1,0 +1,56 @@
+{
+  "study_id": "lr_tracking",
+  "protocol": "samples",
+  "budget": 256,
+  "data_seed": 41902,
+  "noise_std": 0.0,
+  "model": {
+    "d": 32,
+    "r": 8,
+    "rs": 4,
+    "alpha": 0.1,
+    "beta": 0.6,
+    "initialization_std": "paper",
+    "bias_initialization": "normal",
+    "seed": 41901,
+    "replicates": 6
+  },
+  "save_every": 2,
+  "optimizers": [
+    {
+      "label": "rate_0",
+      "algorithm": "sgd",
+      "lr": 0.001953125,
+      "batch_size": 1,
+      "bias_lr": 0.0390625
+    },
+    {
+      "label": "rate_1",
+      "algorithm": "sgd",
+      "lr": 0.00390625,
+      "batch_size": 1,
+      "bias_lr": 0.078125
+    },
+    {
+      "label": "rate_2",
+      "algorithm": "sgd",
+      "lr": 0.0078125,
+      "batch_size": 1,
+      "bias_lr": 0.15625
+    },
+    {
+      "label": "rate_3",
+      "algorithm": "sgd",
+      "lr": 0.015625,
+      "batch_size": 1,
+      "bias_lr": 0.3125
+    },
+    {
+      "label": "rate_4",
+      "algorithm": "sgd",
+      "lr": 0.03125,
+      "batch_size": 1,
+      "bias_lr": 0.625
+    }
+  ]
+}

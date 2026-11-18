@@ -1,0 +1,79 @@
+{
+  "explorer": {
+    "study_id": "lr_tracking",
+    "protocol": "samples",
+    "budget": 256,
+    "data_seed": 41902,
+    "noise_std": 0.0,
+    "model": {
+      "d": 32,
+      "r": 8,
+      "rs": 4,
+      "alpha": 0.1,
+      "beta": 0.6,
+      "initialization_std": "paper",
+      "bias_initialization": "normal",
+      "seed": 41901,
+      "replicates": 6
+    },
+    "save_every": 2,
+    "optimizers": [
+      {
+        "label": "rate_0",
+        "algorithm": "sgd",
+        "lr": 0.001953125,
+        "batch_size": 1,
+        "bias_lr": 0.0390625
+      },
+      {
+        "label": "rate_1",
+        "algorithm": "sgd",
+        "lr": 0.00390625,
+        "batch_size": 1,
+        "bias_lr": 0.078125
+      },
+      {
+        "label": "rate_2",
+        "algorithm": "sgd",
+        "lr": 0.0078125,
+        "batch_size": 1,
+        "bias_lr": 0.15625
+      },
+      {
+        "label": "rate_3",
+        "algorithm": "sgd",
+        "lr": 0.015625,
+        "batch_size": 1,
+        "bias_lr": 0.3125
+      },
+      {
+        "label": "rate_4",
+        "algorithm": "sgd",
+        "lr": 0.03125,
+        "batch_size": 1,
+        "bias_lr": 0.625
+      }
+    ]
+  },
+  "paper_times": [
+    0.0,
+    0.0625,
+    0.125,
+    0.1875,
+    0.25
+  ],
+  "delta": 0.05,
+  "solver_times": [
+    0.0,
+    0.015625,
+    0.03125,
+    0.046875,
+    0.0625
+  ],
+  "solver_delta": 0.0125,
+  "gf_primary": "DOP853 low-rank",
+  "gf_crosscheck": "RK45 dense",
+  "rtol": 1e-11,
+  "atol": 1e-13,
+  "reference_error_limit": 2e-09
+}

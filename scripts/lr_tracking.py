@@ -7,6 +7,7 @@ import numpy as np
 import pandas as pd
 from matplotlib.backends.backend_agg import FigureCanvasAgg
 from matplotlib.figure import Figure
+from matplotlib.ticker import NullLocator
 
 from src.dgps import make_diagonal_spectrum
 from src.experiment_config import SimulationConfig
@@ -51,6 +52,8 @@ def plot_summary(summary, path):
         ax.errorbar(summary.rate, mean, yerr=[mean-summary[metric+"_low"],
                     summary[metric+"_high"]-mean], fmt="o-", color="#205880", capsize=3)
         ax.set(xlabel="Matrix rate η", ylabel=ylabel, title=title, xscale="log")
+        ax.set_xticks(RATES, [f"1/{round(1/r)}" for r in RATES])
+        ax.xaxis.set_minor_locator(NullLocator())
         ax.grid(axis="y", alpha=.2)
     fig.savefig(path, dpi=150)
 
@@ -71,7 +74,7 @@ def run(output):
                gf_primary="DOP853 low-rank", gf_crosscheck="RK45 dense",
                rtol=1e-11, atol=1e-13, reference_error_limit=2e-9))
     bundle = run_experiment(cfg, output/"explorer")
-    raw = pd.read_csv(bundle/"trajectories.csv", float_precision="round_trip")
+    raw = pd.read_csv(bundle/"trajectories.csv", converters={"population_risk": float, "bias_mismatch": float})
     runs = pd.read_csv(bundle/"runs.csv")
     lam, teacher = make_diagonal_spectrum(model.d, model.beta, model.alpha, model.r)
     points, records, checks = [], [], []

@@ -1,0 +1,92 @@
+{
+  "study_id": "lr_tracking",
+  "protocol": "samples",
+  "budget": 256,
+  "save_every": 2,
+  "data_seed": 41902,
+  "noise_std": 0.0,
+  "model": {
+    "d": 32,
+    "r": 8,
+    "rs": 4,
+    "alpha": 0.1,
+    "beta": 0.6,
+    "seed": 41901,
+    "initialization_std": "paper",
+    "bias_initialization": "normal",
+    "risk_evaluator": "auto",
+    "replicates": 6
+  },
+  "optimizers": [
+    {
+      "label": "rate_0",
+      "batch_size": 1,
+      "algorithm": "sgd",
+      "lr": 0.001953125,
+      "bias_lr": 0.0390625,
+      "momentum": 0.95,
+      "nesterov": true,
+      "weight_decay": 0.0,
+      "shape_scale": "original",
+      "ns_steps": 5,
+      "precision": "float64",
+      "bias_rule": "sgd"
+    },
+    {
+      "label": "rate_1",
+      "batch_size": 1,
+      "algorithm": "sgd",
+      "lr": 0.00390625,
+      "bias_lr": 0.078125,
+      "momentum": 0.95,
+      "nesterov": true,
+      "weight_decay": 0.0,
+      "shape_scale": "original",
+      "ns_steps": 5,
+      "precision": "float64",
+      "bias_rule": "sgd"
+    },
+    {
+      "label": "rate_2",
+      "batch_size": 1,
+      "algorithm": "sgd",
+      "lr": 0.0078125,
+      "bias_lr": 0.15625,
+      "momentum": 0.95,
+      "nesterov": true,
+      "weight_decay": 0.0,
+      "shape_scale": "original",
+      "ns_steps": 5,
+      "precision": "float64",
+      "bias_rule": "sgd"
+    },
+    {
+      "label": "rate_3",
+      "batch_size": 1,
+      "algorithm": "sgd",
+      "lr": 0.015625,
+      "bias_lr": 0.3125,
+      "momentum": 0.95,
+      "nesterov": true,
+      "weight_decay": 0.0,
+      "shape_scale": "original",
+      "ns_steps": 5,
+      "precision": "float64",
+      "bias_rule": "sgd"
+    },
+    {
+      "label": "rate_4",
+      "batch_size": 1,
+      "algorithm": "sgd",
+      "lr": 0.03125,
+      "bias_lr": 0.625,
+      "momentum": 0.95,
+      "nesterov": true,
+      "weight_decay": 0.0,
+      "shape_scale": "original",
+      "ns_steps": 5,
+      "precision": "float64",
+      "bias_rule": "sgd"
+    }
+  ]
+}
