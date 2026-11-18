@@ -57,6 +57,13 @@ $$
  +\sqrt{2[tB_k+s^2(F_k+n)]\,\mathbb E_k[(\Delta v)^2]} .
 $$
 
+One can also isolate the scalar learning rate at a **single coupled state**. Fix the matrix rate and write $s$ for the candidate scalar rate. The same training example gives the same matrix update and $\Delta v$ for every $s$, so
+$$
+\mathbb E_k B'(s)=\tfrac12\mathbb E_k(e-\Delta v)^2
+  +s\,\mathbb E_k[(e-\Delta v)q]+\tfrac12 s^2(2R+\sigma_\epsilon^2).
+$$
+For $2R+\sigma_\epsilon^2>0$ the unconstrained one-step minimizer is $-\mathbb E_k[(e-\Delta v)q]/(2R+\sigma_\epsilon^2)$. A restriction to nonnegative scalar rates clips this value at zero. At frozen weights the minimizer reduces to $e^2/(2R+\sigma_\epsilon^2)$. A nearly centered student with unresolved feature error then favors a small scalar update even while its weights can benefit from further training. This is a statewise explanation of the bias intervention. Training with either choice changes the distribution of later states.
+
 There is also an exact **block** identity. Start at state $X_0$ and condition on it. For $\bar R_H=H^{-1}\sum_{j=1}^H R_j$, iterating the bias recursion gives
 $$
 \mathbb E_0\bar R_H-V_H(X_0)

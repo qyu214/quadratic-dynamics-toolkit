@@ -44,6 +44,8 @@ The [SGD pilot and figures](docs/LR_PILOT.md) compare dimension, covariance trac
 
 For the largest rate that still permits progress, see the [256-sample reliability study](docs/SGD_RELIABLE_PROGRESS.md). It separates the one-step conditional drift, the probability of completing training with sustained net improvement, and the rate minimizing terminal risk. The report includes every-step data, independent checks above the first candidate, exact Gaussian moment calculations and reproducible commands. [Conditional expected descent](docs/SGD_CONDITIONAL_DESCENT.md) · [Dimension-dependent sufficient condition](docs/SGD_SPECTRAL_DESCENT.md)
 
+The [pathwise mechanism study](docs/SGD_PATH_MECHANISM.md) follows the same initialization and sample stream across four matrix rates and two bias timescales at dimension 32. It includes every-step risk components, exact conditional descent boundaries, paired uncertainty, and commands to reproduce the figures. The [independent proof audit](docs/SGD_PROOF_AUDIT.md) tracks the constants in the local theorem. The [multi-step analysis](docs/SGD_MULTISTEP_MECHANISM.md) derives a block-risk identity and identifies the remaining hypotheses for reliable progress.
+
 ## Experimental Optimizer Explorer
 
 On `feature/optimizer-explorer`, the Streamlit workspace compares SGD, momentum SGD with optional Nesterov, exact-polar Muon and polynomial Muon. The scientific pilot covers dimensions 16, 32 and 64. For a first look at measured results, open the [pilot report with figures](docs/OPTIMIZER_PILOT.md). The [mathematical specification](docs/OPTIMIZER_DESIGN.md) gives the update equations and links to the two reference implementations.
