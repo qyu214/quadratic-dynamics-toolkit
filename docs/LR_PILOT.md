@@ -72,6 +72,12 @@ All 113 raw numerical bundles and eight tuner bundles recorded complete status a
 
 The fixed-budget objective combines elapsed optimization time, discretization and sampling noise. At fixed sample count, a smaller η also traverses less matched GF time. The separate tracking experiment holds GF time fixed and measures trajectory errors. The paired tracking measurements and mathematical note report the resulting trajectory errors and proof strategies. [Fixed-time tracking results](LR_TRACKING.md) · [Mathematical conventions and research directions](LR_THEORY.md)
 
+## Software validation
+
+The starting Explorer revision `4c4db98` passed all 355 existing tests. On the experimental branch, `make test` passed 401 tests in 49.23 seconds, including all existing GF, SGD, Muon reference and UI tests. The additional tests exercise both directions of rate expansion, local refinement, censored and nonmonotone instability evidence, finite excursions, nonfinite cohorts, seed separation, saved replay, Gaussian moment identities and the two-coordinate GF clock. The new research code calls the existing Explorer and GF entry points.
+
+A fresh replay of the colored d=32 online search reproduced all 13 candidate/split bundles. The selected rate, complete search history and all numerical trajectories were identical. Differences in recorded probability intervals were at most $2\times10^{-16}$ after the endpoint rounding correction. An independent replay of the tracking driver reproduced all 30 paths' risk and bias measurements, all tracking summaries and all GF cross-checks exactly on this host. Runtime fields were excluded from numerical replay comparisons. The `make tune-lr` example also completed at its own 128-sample budget, selecting $\eta=0.02263$ with held-out mean risk 0.7941.
+
 ## Reproduction
 
 Run from the branch root in the tested project environment. Use a new directory to preserve prior results.
