@@ -1,0 +1,20 @@
+{
+  "code": {
+    "commit": "e66d8179ff91288ed907e6f9364f5f214ed2bd33",
+    "tracked_files_modified": false
+  },
+  "numpy": "2.5.5",
+  "scipy": "1.18.1",
+  "pandas": "3.1.1",
+  "threads": {
+    "OPENBLAS_NUM_THREADS": "1",
+    "OMP_NUM_THREADS": "1",
+    "MKL_NUM_THREADS": "1",
+    "VECLIB_MAXIMUM_THREADS": "1"
+  },
+  "runtime_seconds": 0.39268233299662825,
+  "paths": 24,
+  "observations": 312,
+  "checkpoints": 108,
+  "diagnostic_failures": 0
+}
