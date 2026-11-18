@@ -46,3 +46,50 @@ only the teacher is stored densely. solve_ivp retains all requested W states
 and transiently concatenates output blocks, so the final array size alone
 underestimates the peak. Parallel execution already exists and multiplies
 per-worker memory. Plotting and orchestration will be measured separately.
+
+
+## Risk identity and cancellation handling
+
+Write D=diag(lam), G=WW^T/rs, s_i=lam_i B_ii, and
+U=D^(1/2)W/sqrt(rs). Then
+
+    ||D^(1/2)(G-B)D^(1/2)||_F^2
+      = tr((U^T U)^2) - 2 sum_i s_i (UU^T)_ii + sum_i s_i^2.
+
+The cyclic trace identity removes the d-by-d Gram matrix. Computing
+K=W^T D W/rs and q_i=lam_i ||W_i||^2/rs gives
+
+    covariance risk = sum(K*K) - 2 dot(s,q) + dot(s,s)
+    e = b - sum(q),     risk = covariance risk + e^2/2.
+
+Cost is O(d rs^2) with O(d rs + rs^2) workspace. For rs proportional
+to d this remains cubic arithmetic; it is not a linear-time algorithm.
+The normalized teacher and covariance can both be stored as d-vectors.
+`make_diagonal_model` retains its dense return type for legacy callers.
+
+Direct subtraction of three O(1) terms loses relative accuracy at tiny risk.
+`risk_evaluator="auto"` screens the covariance term against
+`8 eps (d+rs) (|a|+|c|+|h|) / 1e-8`. This is a conservative floating-point
+screen, **not** a certified bound or a modification of ODE tolerances. When
+unsafe, it computes row blocks of G-B and sums their weighted squares. It
+never clips negative trace results to zero. With rs>=d it uses blocks directly;
+a larger rs-by-rs Gram offers no arithmetic advantage. `blocked` forces this
+stable path, and `dense` calls the original risk-and-gradient implementation.
+
+Blocks use at most 128 rows and target a 4 MiB dominant scratch array (at least
+one row). Their cost is O(d^2 rs), but they avoid an unused gradient and full
+residual/weighted/teacher matrices. At tiny risk, summation order can change the
+bias trace by rounding units. Tests isolate covariance error and bound this
+bias contribution explicitly; bitwise equality at risks near eps^2 is not a
+meaningful guarantee across BLAS layouts. The dense implementation is unchanged.
+
+Risk microbenchmarks use 10 evaluations after warm-up per fresh process, three
+process repetitions, both width regimes, and both random states and an almost
+interpolating rank-rs teacher (relative weight perturbation 1e-8). Raw results:
+`results/performance/numerics/risk.jsonl`. Ordinary-state auto evaluation at
+(d,rs)=(2048,32) takes about 0.073 ms versus dense 17.50 ms; at (2048,512),
+3.35 ms versus 31.3 ms. These are evaluator timings, not end-to-end speedups.
+Near interpolation, the extra trace attempt makes auto slower than forced
+blocks, but both are faster and smaller than dense evaluation in these tests.
+Covariance-risk tests also cover full-rank interpolation down to about 1e-24,
+exact representable residuals, rank-deficient teachers, and attainable floors.
