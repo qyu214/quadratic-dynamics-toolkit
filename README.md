@@ -16,6 +16,36 @@ backend with `feature/streamlit-research-ui`. Final integration and validation
 are prepared on `feature/final-project-validation`; `main` remains the Project 3
 baseline until the consolidated change is approved.
 
+## Experimental Optimizer Explorer
+
+On `feature/optimizer-explorer`, the Streamlit workspace compares SGD, momentum SGD with optional Nesterov, exact-polar Muon and polynomial Muon. The scientific pilot covers dimensions 16, 32 and 64. For a first look at measured results, open the [pilot report with figures](docs/OPTIMIZER_PILOT.md). The [mathematical specification](docs/OPTIMIZER_DESIGN.md) gives the update equations and links to the two reference implementations.
+
+```bash
+git switch feature/optimizer-explorer
+python3.13 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements-ui.txt
+# Optional for the CPU BF16 PyTorch reference setting
+python -m pip install -r requirements-muon.txt
+make demo-optimizers
+make ui
+```
+
+Open the local address printed by Streamlit and choose **Workspace → Optimizer Explorer**. In **Compare optimizers**, select the methods and set a matrix learning rate, bias rule, bias rate and batch size for each. Momentum methods expose the momentum coefficient and Nesterov option. The Muon methods expose shape scaling. Polynomial Muon additionally exposes iteration count, arithmetic precision and a preset using PyTorch matrix defaults with auxiliary scalar Adam. For a controlled comparison keep the scalar update and bias learning rate identical across methods.
+
+Choose fixed updates or a fixed number of fresh samples. For sample budgets, each selected batch size must divide the budget exactly. **Run optimizer experiment** saves a new bundle. Afterward you can switch the plotted quantity between risk, gap above floor, bias and runtime, and the horizontal axis between updates and samples. The controls use the saved trajectory summaries. Bias mismatch measures the signed difference between the trained bias and the model's population centering term. New bundles also include the trained scalar bias. Endpoint tables provide within-replicate differences for each pair of methods. **Parameter sweep** expands a list of values for a chosen hyperparameter.
+
+**Open an optimizer run** lists local runs and the checked-in pilot cases. Try **optimizer_pilot/heldout_d32_beta0.35** to inspect eight paired replicates. Use **Configuration and downloads** for the settings, trajectory CSVs and complete ZIP, or download the displayed figure. Select **Population gradient flow** to return to the GF workspace.
+
+The CLI uses the same runner. The demo prints its new bundle directory under `results/optimizers/`. To replay a saved run, pass its `resolved_config.json` as the positional argument and choose a fresh output directory.
+
+```bash
+python -m src.optimizer_experiments configs/optimizer_demo.json --output results/optimizers/demo-recheck
+make test
+```
+
+The pilot report includes its separate reproduction command, measured costs and tuning grids. The [validation report](docs/OPTIMIZER_VALIDATION.md) records the installation, reference checks, end-to-end demo and UI checks.
+
 ## Quick start
 
 Use Python 3.13 for the validated final-project environment. The Streamlit UI
