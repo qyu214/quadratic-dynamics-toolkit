@@ -18,7 +18,6 @@ ROOT = Path(__file__).resolve().parents[1]
 RESULTS = ROOT / "results/optimizers"
 PILOT = ROOT / "results/optimizer_pilot"
 CENTERING_PILOT = ROOT / "results/optimizer_centering_study"
-GF_DEMO = ROOT / "results/optimizer_gf_reference"
 ALGORITHMS = {"SGD": "sgd", "Momentum SGD": "momentum", "Exact polar": "polar",
               "Polynomial Muon": "muon"}
 MODES = {"trainable_bias": "Trainable Bias", "exact_centering": "Exact Centering",
@@ -71,7 +70,7 @@ def adopt(path):
 def reopen():
     with st.sidebar.expander("Open an optimizer run"):
         choices = {}
-        for root in (RESULTS, PILOT, CENTERING_PILOT, GF_DEMO):
+        for root in (RESULTS, PILOT, CENTERING_PILOT, RESULTS.with_name("optimizer_gf_reference")):
             for meta in sorted(root.glob("*/metadata.json"), reverse=True):
                 choices[f"{root.name}/{meta.parent.name}"] = meta.parent
         if choices:
