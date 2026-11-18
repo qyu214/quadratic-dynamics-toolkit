@@ -194,6 +194,8 @@ def figures(output, learning, euler, batches, stability):
                         yerr=group[f"mcse_{metric}_rmse"], fmt="o-", label=f"noise std = {sigma:g}")
             ax.set(xscale="log", yscale="log", xlabel="Mini-batch size",
                    ylabel=f"Mean trajectory {metric} RMSE vs tight GF")
+            ax.set_xticks(group.batch_size, [f"{int(n)}" for n in group.batch_size])
+            ax.xaxis.set_minor_formatter(NullFormatter())
             ax.grid(alpha=.2)
     for ax in axes:
         ax.legend()
