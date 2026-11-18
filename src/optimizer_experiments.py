@@ -2,7 +2,6 @@
 import argparse
 from dataclasses import asdict
 from datetime import datetime, timezone
-from hashlib import sha256
 from importlib.metadata import PackageNotFoundError, version
 from itertools import combinations
 import json
@@ -21,6 +20,7 @@ from .experiment_config import SimulationConfig, positive_integer, finite_number
 from .experiments import _code_version, _save_json
 from .metrics import rank_risk_floor
 from .model_centering import BIAS_INITIALIZATIONS, ModelCentering
+from .optimizer_reference_bundle import GF_DEFAULTS, initial_fingerprints, save_references, validate_reference
 from .optimizers import Optimizer, OptimizerConfig
 from .risk import population_risk
 from .sgd import batch_seed_sequences, sample_batch
@@ -45,9 +45,11 @@ def simulation_config(model):
 
 def validate(spec):
     """Resolve one shared model and independent, labelled algorithm settings."""
-    if not isinstance(spec, dict) or set(spec) - (set(DEFAULTS) | {"model", "optimizers"}):
+    if not isinstance(spec, dict) or set(spec) - (set(DEFAULTS) | {"model", "optimizers", "gf_reference"}):
         raise ValueError("Unexpected optimizer experiment field")
     cfg = {**DEFAULTS, **spec}
+    if "gf_reference" in spec:
+        cfg["gf_reference"] = validate_reference(spec["gf_reference"])
     if not isinstance(cfg["study_id"], str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", cfg["study_id"]):
         raise ValueError("study_id must be a filename-safe identifier")
     if cfg["protocol"] not in ("steps", "samples"):
@@ -116,9 +118,7 @@ def _trajectory(cfg, model, entry, rep, lam, teacher, floor):
     label, batch, settings, strategy = _condition(entry, cfg["model"])
     steps = planned_steps(cfg, batch)
     W, b, init_seed = strategy.initialize(model, rep, lam)
-    weight_bytes = W.tobytes()
-    weight_hash = sha256(weight_bytes).hexdigest()
-    state_hash = weight_hash if b is None else sha256(weight_bytes + np.float64(b).tobytes()).hexdigest()
+    weight_hash, state_hash = initial_fingerprints(W, b)
     sx, sn = batch_seed_sequences(cfg["data_seed"], model.d, model.rs, rep)
     rng_x, rng_noise = (np.random.default_rng(np.random.SeedSequence(s)) for s in (sx, sn))
     engine = Optimizer(settings, W.shape)
@@ -267,6 +267,8 @@ def run_experiment(spec, output=None):
         for name, table in (("trajectories", raw), ("runs", pd.DataFrame(runs)),
                             ("summary", summary), ("paired_endpoints", paired)):
             table.to_csv(output/f"{name}.csv", index=False)
+        if cfg.get("gf_reference", {}).get("enabled"):
+            meta["gf_reference"] = save_references(output, cfg, model, lam, teacher, floor, runs, summary, _statistics)
         meta.update(status="complete", runs=len(runs))
     except Exception as exc:
         meta.update(status="failed", error=str(exc))

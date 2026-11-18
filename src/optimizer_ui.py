@@ -216,8 +216,9 @@ def gf_controls():
         if not st.checkbox("Compute matched population GF", key="ox_compute_gf",
                            help="Adds a deterministic population solution for each paired initialization when you run."):
             return {}
-        st.caption("Ordinary SGD uses t = kη/rₛ. Momentum and Muon use the independent GF time grid below. "
-                   "Trainable Bias integrates the scalar. Exact and Oracle Recentered share a weight-only flow.")
+        st.caption("Ordinary SGD uses t = kη/rₛ with a positive matrix rate, zero weight decay and SGD for a "
+                   "trainable scalar. Other settings use the independent GF time grid below. "
+                   "Exact Centering and Oracle Recentered share a weight-only flow.")
         defaults = backend.GF_DEFAULTS
         options = dict(enabled=True)
         a, b = st.columns(2)

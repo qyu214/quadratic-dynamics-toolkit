@@ -115,6 +115,21 @@ def test_missing_reference_artifact_preserves_access_to_optimizer(mixed_bundle):
     pd.testing.assert_frame_equal(opened["summary"], mixed_bundle["summary"])
 
 
+def test_two_batches_share_gf_updates_but_have_distinct_sample_coordinates(tmp_path, monkeypatch):
+    spec = dict(model=dict(d=4, rs=2, replicates=2, centering_mode="exact_centering"), budget=3,
+                save_every=2, gf_reference=dict(enabled=True), optimizers=[
+                    dict(label="Online", algorithm="sgd", lr=.04, batch_size=1),
+                    dict(label="Mini", algorithm="sgd", lr=.04, batch_size=8)])
+    saved = ui.read_bundle(ui.backend.run_experiment(spec, tmp_path/"batches"))
+    assert len(ui.gf_plot_groups(saved, "step")) == 1
+    assert len(ui.gf_plot_groups(saved, "samples")) == 2
+    monkeypatch.setattr(ui, "figure_png", lambda fig: fig)
+    panel, = ui.plot_results(saved, "feature_risk", "gf_time", False, False, True).axes
+    assert len(panel.lines) == 3 and "SGD GF time" in panel.get_xlabel()
+    for line in panel.lines:
+        np.testing.assert_allclose(line.get_xdata(), [0., .04, .06])
+
+
 def test_mixed_bundle_reopens_with_a_visible_reference_failure(tmp_path, monkeypatch):
     monkeypatch.setattr(ui, "RESULTS", tmp_path)
     spec = dict(model=dict(replicates=1), budget=2,
