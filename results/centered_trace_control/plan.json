@@ -1,0 +1,48 @@
+{
+  "study": "post-pilot matched-trace control",
+  "source_pilot": "centered_sgd_pilot",
+  "source_code": {
+    "commit": "986fb1046616d4e8b5361e2fe1d5c182ca6ee08f",
+    "tracked_files_modified": false
+  },
+  "settings": {
+    "alpha": 0.7,
+    "beta": 0.0,
+    "d": 32,
+    "r": 8,
+    "rs": 4,
+    "time_max": 40.0,
+    "time_grid": "log",
+    "n_time_points": 61,
+    "time_start": 0.02,
+    "times": null,
+    "initialization_std": "paper",
+    "bias_initialization": "normal",
+    "seed": 67101,
+    "replicates": 12,
+    "delta": 0.05,
+    "rtol": 1e-08,
+    "atol": 1e-10,
+    "max_step": null,
+    "first_step": null,
+    "method": "RK45",
+    "risk_evaluator": "auto",
+    "state_storage": "retained"
+  },
+  "horizon": 256,
+  "method": "centered",
+  "matrix_rates": [
+    0.016,
+    0.032
+  ],
+  "matrix_rate_units": "raw eta",
+  "batch_size": 1,
+  "noise_std": 0.0,
+  "data_seed": 67102,
+  "replicates": 12,
+  "covariance_scale": 0.2534263516404749,
+  "teacher_scale": 3.945919568059194,
+  "target_trace": 8.109643252495196,
+  "pairing": "same W, standard Gaussian streams and normalized weighted teacher as source cells",
+  "selection": "both rates and dimension selected after primary pilot, reusing its seeds"
+}

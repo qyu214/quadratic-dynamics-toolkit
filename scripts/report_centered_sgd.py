@@ -192,7 +192,52 @@ def figures(paths, rates, out):
     fig.savefig(out/"progress.png", dpi=150)
 
 
-def run(source, out):
+def plot_trace_control(source, control, paths, runs, out):
+    """Paired improvements and trajectories of the two equal-trace conditions."""
+    plan = json.loads((control/"plan.json").read_text())
+    d, n = plan["settings"]["d"], plan["replicates"]
+    rates = plan["matrix_rates"]
+    if plan["source_code"] != json.loads((source/"metadata.json").read_text())["code"]:
+        raise ValueError("Control points to a different primary pilot revision")
+    flat_paths = pd.read_csv(control/"trajectories.csv.gz")
+    flat_runs = pd.read_csv(control/"runs.csv")
+    primary = paths[(paths.d == d) & (paths.method == "centered")]
+    decaying = runs[(runs.d == d) & (runs.method == "centered") & (runs.beta == .6)]
+    fig = Figure(figsize=(9, 4), layout="constrained")
+    FigureCanvasAgg(fig)
+    axes = fig.subplots(1, len(rates), sharey=True)
+    gains = []
+    for ax, lr in zip(axes, rates):
+        flat, colored = (group[group.lr == lr].set_index("replicate").sort_index()
+                         for group in (flat_runs, decaying))
+        if len(flat) != n or not flat.index.equals(colored.index) or any(
+            not flat[key].equals(colored[key])
+            for key in ["initial_weight_sha256", "data_seed_sequence", "noise_seed_sequence"]
+        ):
+            raise ValueError("Mismatched replicates in the equal-trace comparison")
+        x, y = (g.feature_initial_risk-g.feature_terminal_risk for g in (flat, colored))
+        mean, low, high, _ = _statistics((x-y).dropna(), n)
+        gains.append(dict(lr=lr, replicates=n, flat_mean_gain=_statistics(x.dropna(), n)[0],
+                          decaying_mean_gain=_statistics(y.dropna(), n)[0],
+                          flat_minus_decaying_gain=mean, low=low, high=high))
+        for label, group, color in [("Unit isotropic", primary[primary.beta == 0], "#875339"),
+                                   ("Isotropic, matched trace", flat_paths, "#426487"),
+                                   ("Decaying spectrum", primary[primary.beta == .6], "#17636a")]:
+            data = group[group.lr == lr].groupby("step").feature_risk.agg(["median","count"])
+            median = data.loc[data["count"] == n, "median"]
+            ax.plot(median.index, median, color=color, label=label, lw=1.6)
+            if len(median) and median.index[-1] < plan["horizon"]:
+                ax.plot(median.index[-1], median.iloc[-1], "|", color=color, ms=9)
+        ax.set(xlabel="Online samples", title=f"η = {lr:g}")
+        ax.grid(axis="y", alpha=.2)
+    axes[0].set_ylabel("Median feature risk")
+    fig.legend(*axes[0].get_legend_handles_labels(), loc="outside upper center", ncols=3, frameon=False)
+    fig.supxlabel(f"Centered SGD at d={d}. A tick marks the last update with all {n} replicates finite.", fontsize=10)
+    fig.savefig(out/"trace_control.png", dpi=150)
+    pd.DataFrame(gains).to_csv(out/"matched_trace_gains.csv", index=False)
+
+
+def run(source, out, trace_control=None):
     meta = json.loads((source/"metadata.json").read_text())
     plan = json.loads((source/"plan.json").read_text())
     if meta["status"] != "complete":
@@ -214,11 +259,14 @@ def run(source, out):
     contrasts.to_csv(out/"contrasts.csv", index=False)
     gradients.to_csv(out/"initial_gradient_moments.csv", index=False)
     figures(paths, rates, out)
+    if trace_control is not None:
+        plot_trace_control(source, trace_control, paths, runs, out)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--trace-control", type=Path, help="Include a saved matched-trace control")
     args = parser.parse_args()
-    run(args.input, args.output)
+    run(args.input, args.output, args.trace_control)
