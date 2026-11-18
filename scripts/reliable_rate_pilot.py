@@ -18,10 +18,9 @@ from scipy.stats import binomtest
 
 from scripts.lr_pilot import DELTA, THREAD_VARS, explorer_spec, model
 from src.dgps import make_diagonal_spectrum
-from src.experiment_config import SimulationConfig
 from src.experiments import _code_version, _save_json
 from src.metrics import rank_risk_floor
-from src.optimizer_experiments import _statistics, _trajectory, validate
+from src.optimizer_experiments import _statistics, _trajectory, simulation_config, validate
 from src.sgd_reliability import classify_path, reliable_boundary, summarize_rate
 
 
@@ -85,7 +84,7 @@ def explorer_settings(condition, rates, split, budget=BUDGET, *, split_settings=
 
 
 def trajectory_runner(cfg):
-    simulation = SimulationConfig(**cfg["model"])
+    simulation = simulation_config(cfg["model"])
     lam, teacher = make_diagonal_spectrum(simulation.d, simulation.beta, simulation.alpha, simulation.r)
     floor = rank_risk_floor(simulation.d, simulation.beta, simulation.alpha, simulation.rs, simulation.r)
     return partial(_trajectory, cfg, simulation, lam=lam, teacher=teacher, floor=floor)

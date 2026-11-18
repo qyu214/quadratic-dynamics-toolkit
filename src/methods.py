@@ -20,8 +20,9 @@ def loss_and_gradient(W: np.ndarray, lam: np.ndarray, B: np.ndarray):
     return float(np.sum(G_minus_B * weighted)), (4 / r_s) * weighted @ W
 
 
-def population_risk_and_gradients(W: np.ndarray, b: float, lam: np.ndarray, B: np.ndarray):
-    """Main-text risk, gradients wrt W and b, and centering mismatch e."""
+def population_risk_and_gradients(W: np.ndarray, b: float, lam: np.ndarray, B: np.ndarray,
+                                  *, return_feature=False):
+    """Main-text risk, gradients wrt W and b, and mismatch e. Optionally append feature risk."""
     d, r_s = W.shape
     if lam.shape != (d,) or B.shape != (d, d):
         raise ValueError('Shape mismatch')
@@ -29,8 +30,11 @@ def population_risk_and_gradients(W: np.ndarray, b: float, lam: np.ndarray, B: n
     delta_matrix = G - B
     weighted = lam[:, None] * delta_matrix * lam[None, :]
     e = float(b - np.dot(lam, np.diag(G)))
-    risk = float(np.sum(delta_matrix * weighted) + 0.5 * e * e)
+    feature = np.sum(delta_matrix * weighted)
+    risk = float(feature + 0.5 * e * e)
     grad_W = (4 / r_s) * (weighted @ W) - (2 * e / r_s) * (lam[:, None] * W)
+    if return_feature:
+        return risk, grad_W, e, e, float(feature)
     return risk, grad_W, e, e
 
 

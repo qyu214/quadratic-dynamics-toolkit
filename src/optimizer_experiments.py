@@ -20,18 +20,27 @@ from .dgps import make_diagonal_spectrum
 from .experiment_config import SimulationConfig, positive_integer, finite_number
 from .experiments import _code_version, _save_json
 from .metrics import rank_risk_floor
+from .model_centering import BIAS_INITIALIZATIONS, ModelCentering
 from .optimizers import Optimizer, OptimizerConfig
 from .risk import population_risk
-from .sgd import batch_loss_and_gradients, batch_seed_sequences, sample_batch
-from .sgd_experiments import initial_state
+from .sgd import batch_seed_sequences, sample_batch
 
 MODEL_DEFAULTS = dict(d=16, r=None, rs=4, alpha=.35, beta=.35, seed=20261118,
                       initialization_std="paper", bias_initialization="normal",
                       risk_evaluator="auto", replicates=3)
 DEFAULTS = dict(study_id="optimizer_experiment", protocol="steps", budget=64,
                 save_every=4, data_seed=90210, noise_std=0.)
-METRICS = ("population_risk", "gap_to_floor", "bias", "bias_mismatch", "elapsed_seconds")
-OBS_FIELDS = ["label", "algorithm", "replicate", "rank_floor", "step", "samples", *METRICS]
+METRICS = ("population_risk", "gap_to_floor", "feature_risk", "bias_risk", "bias", "bias_mismatch", "elapsed_seconds")
+OBS_FIELDS = ["label", "algorithm", "centering_mode", "bias_initialization", "lr",
+              "replicate", "rank_floor", "step", "samples", *METRICS]
+
+
+def simulation_config(model):
+    """Pass only shared Gaussian model fields to the original simulation config."""
+    values = {k: v for k, v in model.items() if k != "centering_mode"}
+    if values.get("bias_initialization") == "balanced":
+        values["bias_initialization"] = "zero"  # ModelCentering computes b from the sampled W.
+    return SimulationConfig(**values)
 
 
 def validate(spec):
@@ -49,10 +58,18 @@ def validate(spec):
     if cfg["noise_std"] > np.sqrt(np.finfo(float).max):
         raise ValueError("noise variance must be finite")
     model = spec.get("model", {})
-    if not isinstance(model, dict) or set(model) - set(MODEL_DEFAULTS):
+    if not isinstance(model, dict) or set(model) - (set(MODEL_DEFAULTS) | {"centering_mode"}):
         raise ValueError("Unknown optimizer model field")
-    model = SimulationConfig(**{**MODEL_DEFAULTS, **model}).to_dict()
-    cfg["model"] = {k: model[k] for k in MODEL_DEFAULTS}
+    mode = model.get("centering_mode", "trainable_bias")
+    init = model.get("bias_initialization", MODEL_DEFAULTS["bias_initialization"])
+    if init not in BIAS_INITIALIZATIONS:
+        raise ValueError(f"bias_initialization must be one of {BIAS_INITIALIZATIONS}")
+    ModelCentering.resolve(mode, init)
+    shared = simulation_config({**MODEL_DEFAULTS, **model}).to_dict()
+    cfg["model"] = {k: shared[k] for k in MODEL_DEFAULTS}
+    cfg["model"]["bias_initialization"] = init
+    if "centering_mode" in model:
+        cfg["model"]["centering_mode"] = mode
     entries = cfg.get("optimizers")
     if not isinstance(entries, list) or not entries:
         raise ValueError("Select at least one optimizer")
@@ -66,6 +83,8 @@ def validate(spec):
         if not isinstance(label, str) or not label.strip() or label in labels:
             raise ValueError("Optimizer labels must be nonempty and unique")
         labels.add(label)
+        strategy = ModelCentering.resolve(params.pop("centering_mode", mode),
+                                          params.pop("bias_initialization", init))
         batch = params.pop("batch_size", 32)
         positive_integer("batch_size", batch)
         if cfg["protocol"] == "samples" and cfg["budget"] % batch:
@@ -74,16 +93,19 @@ def validate(spec):
             settings = OptimizerConfig(**params)
         except TypeError as exc:
             raise ValueError(f"Invalid settings for {label}: {exc}") from exc
-        conditions.append({"label": label, "batch_size": batch, **asdict(settings)})
+        conditions.append({"label": label, "batch_size": batch, **asdict(settings),
+                           "centering_mode": strategy.mode, "bias_initialization": strategy.bias_initialization})
     cfg["optimizers"] = conditions
     return cfg
 
 
-def _condition(entry):
+def _condition(entry, model):
     settings = entry.copy()
     batch = settings.pop("batch_size")
     label = settings.pop("label")
-    return label, batch, OptimizerConfig(**settings)
+    strategy = ModelCentering.resolve(settings.pop("centering_mode", model.get("centering_mode", "trainable_bias")),
+                                      settings.pop("bias_initialization", model["bias_initialization"]))
+    return label, batch, OptimizerConfig(**settings), strategy
 
 
 def planned_steps(config, batch):
@@ -91,14 +113,17 @@ def planned_steps(config, batch):
 
 
 def _trajectory(cfg, model, entry, rep, lam, teacher, floor):
-    label, batch, settings = _condition(entry)
+    label, batch, settings, strategy = _condition(entry, cfg["model"])
     steps = planned_steps(cfg, batch)
-    W, b, init_seed = initial_state(model, rep)
-    state_hash = sha256(W.tobytes() + np.float64(b).tobytes()).hexdigest()
+    W, b, init_seed = strategy.initialize(model, rep, lam)
+    weight_bytes = W.tobytes()
+    weight_hash = sha256(weight_bytes).hexdigest()
+    state_hash = weight_hash if b is None else sha256(weight_bytes + np.float64(b).tobytes()).hexdigest()
     sx, sn = batch_seed_sequences(cfg["data_seed"], model.d, model.rs, rep)
     rng_x, rng_noise = (np.random.default_rng(np.random.SeedSequence(s)) for s in (sx, sn))
     engine = Optimizer(settings, W.shape)
-    identity = dict(label=label, algorithm=settings.algorithm, replicate=rep, rank_floor=floor)
+    identity = dict(label=label, algorithm=settings.algorithm, centering_mode=strategy.mode,
+                    bias_initialization=strategy.bias_initialization, lr=settings.lr, replicate=rep, rank_floor=floor)
     records = []
     peak = initial_risk = np.nan
     first_crossing = failure = None
@@ -111,12 +136,19 @@ def _trajectory(cfg, model, entry, rep, lam, teacher, floor):
             with np.errstate(over="raise", invalid="raise", divide="raise"):
                 if step:
                     X, y = sample_batch(rng_x, rng_noise, batch, lam, teacher, cfg["noise_std"])
-                    loss, gradient, bias_gradient = batch_loss_and_gradients(W, b, X, y)
+                    loss, gradient, bias_gradient = strategy.batch_gradients(W, b, X, y, lam)
                     if not np.isfinite(loss):
                         raise FloatingPointError("nonfinite mini-batch loss")
-                    b = engine.step(W, b, gradient, bias_gradient)
-                risk, bias = population_risk(W, b, lam, teacher, evaluator=model.risk_evaluator)
-                if not np.isfinite(risk) or not np.isfinite(bias):
+                    if bias_gradient is None:
+                        engine.step_matrix(W, gradient)
+                    else:
+                        b = engine.step(W, b, gradient, bias_gradient)
+                # At a balanced initialization the bias equals the population trace
+                # by construction. Other joint states use the measured mismatch.
+                risk_bias = None if step == 0 and strategy.bias_initialization == "balanced" else b
+                risk, bias, feature = population_risk(W, risk_bias, lam, teacher, evaluator=model.risk_evaluator,
+                                                      return_feature=True)
+                if not np.isfinite([risk, bias, feature]).all():
                     raise FloatingPointError("nonfinite risk or bias mismatch")
             if step == 0:
                 peak = initial_risk = risk
@@ -126,7 +158,8 @@ def _trajectory(cfg, model, entry, rep, lam, teacher, floor):
             last_finite = step
             last_point = dict(**identity, step=step, samples=step*batch,
                               population_risk=risk, gap_to_floor=risk-floor,
-                              bias=b, bias_mismatch=bias, elapsed_seconds=perf_counter()-started)
+                              feature_risk=feature, bias_risk=.5*bias*bias,
+                              bias=b if b is not None else np.nan, bias_mismatch=bias, elapsed_seconds=perf_counter()-started)
             if step == steps or step % cfg["save_every"] == 0:
                 records.append(last_point)
         except (FloatingPointError, OverflowError, np.linalg.LinAlgError) as exc:
@@ -139,7 +172,7 @@ def _trajectory(cfg, model, entry, rep, lam, teacher, floor):
     run = dict(**identity, batch_size=batch, steps_planned=steps, samples_planned=steps*batch,
                last_finite_step=last_finite, failure_step=failure, error=error, status=status,
                initial_risk=initial_risk, peak_risk=peak, first_crossing_step=first_crossing,
-               elapsed_seconds=perf_counter()-started, initial_state_sha256=state_hash,
+               elapsed_seconds=perf_counter()-started, initial_state_sha256=state_hash, initial_weight_sha256=weight_hash,
                initial_seed_sequence=json.dumps(init_seed), data_seed_sequence=json.dumps(sx),
                noise_seed_sequence=json.dumps(sn))
     return records, run
@@ -180,9 +213,11 @@ def _summaries(raw, config):
         groups = {k: g for k, g in paths.groupby("step")}
         for step in sorted({*range(0, last+1, config["save_every"]), last}):
             at = groups.get(step, paths.iloc[:0])
-            row = dict(label=label, step=step, samples=step*batch, n_available=len(at), n_planned=reps)
+            row = dict(label=label, algorithm=entry["algorithm"], centering_mode=entry["centering_mode"],
+                       bias_initialization=entry["bias_initialization"], lr=entry["lr"], step=step,
+                       samples=step*batch, n_available=len(at), n_planned=reps)
             for metric in METRICS:
-                row.update(zip((metric+s for s in ("_mean", "_low", "_high", "_sd")), _statistics(at[metric], reps)))
+                row.update(zip((metric+s for s in ("_mean", "_low", "_high", "_sd")), _statistics(at[metric].dropna(), reps)))
             summary.append(row)
         endpoints[label] = paths[paths.step == last].set_index("replicate")
     pair_fields = ["label", "baseline", "metric", "n_available", "n_planned", "mean", "low", "high", "sd"]
@@ -196,7 +231,7 @@ def _summaries(raw, config):
 def run_experiment(spec, output=None):
     """Persist the input, numerical outcomes (including failures) and matched contrasts."""
     cfg = validate(spec)
-    model = SimulationConfig(**cfg["model"])
+    model = simulation_config(cfg["model"])
     lam, teacher = make_diagonal_spectrum(model.d, model.beta, model.alpha, model.r)
     floor = rank_risk_floor(model.d, model.beta, model.alpha, model.rs, model.r)
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S.%fZ")

@@ -257,6 +257,9 @@ def resolve(spec):
     cfg["model"] = {key: value for key, value in reference["model"].items()
                     if key not in ("seed", "replicates")}
     trial_fields = {"label", "lr", "batch_size"}
+    # Explorer resolves model defaults on every entry. Only explicit per-entry
+    # model overrides belong in this tuner's single optimizer specification.
+    trial_fields.update(k for k in ("centering_mode", "bias_initialization") if k not in cfg["optimizer"])
     if cfg["bias_lr_ratio"] is not None:
         trial_fields.add("bias_lr")
     cfg["optimizer"] = {key: value for key, value in reference["optimizers"][0].items()
@@ -270,7 +273,8 @@ def run_tuner(spec, output):
     output.mkdir(parents=True, exist_ok=False)
     _save_json(output/"input_config.json", spec)
     _save_json(output/"config.json", cfg)
-    settings = OptimizerConfig(**cfg["optimizer"])
+    settings = OptimizerConfig(**{k: v for k, v in cfg["optimizer"].items()
+                                  if k not in ("centering_mode", "bias_initialization")})
     directions = {
         "sgd": "mini-batch average sample gradient",
         "momentum": "unnormalized momentum buffer with configured Nesterov treatment",
