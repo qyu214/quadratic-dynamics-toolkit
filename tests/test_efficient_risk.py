@@ -78,3 +78,36 @@ def test_noncommuting_teacher_rejected():
     B=np.eye(4); B[0,1]=.1
     with pytest.raises(ValueError,match="Only diagonal"):
         population_risk(np.ones((4,2)),0.,np.ones(4),B)
+
+
+@pytest.mark.parametrize('r,rs',[(6,8),(12,12)])
+@pytest.mark.parametrize('perturbation',[1e-4,1e-8,1e-12])
+def test_rotated_near_fit_against_decimal_arithmetic(r,rs,perturbation):
+    # An independent high-precision oracle for the actual float64 inputs,
+    # including dense, non-diagonal student weights near an exact fit.
+    from decimal import Decimal, localcontext
+    d=12
+    lam,B=make_diagonal_model(d,.35,.35,r)
+    q,_=np.linalg.qr(np.random.default_rng(47).normal(size=(rs,rs)))
+    W=np.zeros((d,rs))
+    W[:r]=np.sqrt(rs*np.diag(B)[:r,None])*q[:r]*(1+perturbation)
+    b=float(np.dot(lam,np.sum(W*W,axis=1)/rs))
+    with localcontext() as context:
+        context.prec=70
+        D=Decimal.from_float
+        trace=Decimal(0); covariance=Decimal(0)
+        for i in range(d):
+            for j in range(d):
+                g=sum((D(float(W[i,k]))*D(float(W[j,k])) for k in range(rs)),Decimal(0))/rs
+                if i==j: trace += D(float(lam[i]))*g
+                residual=g-D(float(B[i,j]))
+                covariance += D(float(lam[i]))*D(float(lam[j]))*residual**2
+        exact=float(covariance+(D(b)-trace)**2/2)
+    actual,_=population_risk(W,b,lam,B)
+    dense=population_risk_and_gradients(W,b,lam,B)[0]
+    # Forward-error allowance for forming Gram residuals near a unit-norm
+    # teacher: O(eps * sqrt(risk)) + O(eps^2), not a trace cancellation O(eps).
+    eps=np.finfo(float).eps
+    bound=64*eps*np.sqrt(exact)+512*eps**2
+    assert abs(actual-exact)<bound
+    assert abs(dense-exact)<bound

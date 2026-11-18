@@ -122,7 +122,10 @@ def optimized_worker(case):
     import numpy as np
     import scipy
     from src.methods_optimized import solve_paper_population_gf_optimized as solve
-    start=time.perf_counter(); args=setup(case); setup_seconds=time.perf_counter()-start
+    start=time.perf_counter(); args=setup(case)
+    if case.get('teacher_storage')=='dense':
+        args=(*args[:3],np.diag(args[3]),args[4])
+    setup_seconds=time.perf_counter()-start
     options=dict(method=case.get('method','RK45'),rtol=case.get('rtol',1e-8),
                  atol=case.get('atol',1e-10),delta=case.get('delta',.05),
                  max_step=case.get('max_step',np.inf),return_diagnostics=True)
@@ -187,6 +190,8 @@ def make_cases(args):
                 elif args.group=='streaming':
                     cases.extend({**case,'variant':'stream_'+method,'method':method,'state_storage':'stream'}
                                  for method in ('RK45','DOP853'))
+                elif args.group=='teacher':
+                    cases.append({**case,'variant':'auto_dense_teacher','method':'RK45','teacher_storage':'dense'})
                 elif args.group=='baseline':
                     cases.append(case)
     if args.group in ('controls','memory','stiffness'):
@@ -216,7 +221,7 @@ def make_cases(args):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--worker')
-    parser.add_argument('--group', choices=['baseline','risk','scaling','controls','memory','stiffness','streaming'], default='baseline')
+    parser.add_argument('--group', choices=['baseline','risk','scaling','controls','memory','stiffness','streaming','teacher'], default='baseline')
     parser.add_argument('--dimensions', type=int, nargs='+', default=[256,512])
     parser.add_argument('--repeats', type=int, default=3)
     parser.add_argument('--output', default='results/performance/numerics/baseline.jsonl')

@@ -46,11 +46,12 @@ class SimulationConfig:
     first_step: float | None = None
     method: str = "RK45"
     risk_evaluator: str = "auto"
+    state_storage: str = "retained"
 
     def __post_init__(self):
         for name in ("d", "rs", "replicates"):
             positive_integer(name, getattr(self, name))
-        validate_numerical_options(self.method, self.risk_evaluator, self.d, self.rs)
+        validate_numerical_options(self.method, self.risk_evaluator, self.d, self.rs, self.state_storage)
         positive_integer("seed", self.seed, minimum=0)
         positive_integer("n_time_points", self.n_time_points, minimum=2)
         if self.r is None:

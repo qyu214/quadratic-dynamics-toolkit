@@ -35,6 +35,7 @@ def _run_replicate(job):
         W0, b0, lam, B, cfg.build_times(), delta=cfg.delta, rtol=cfg.rtol, atol=cfg.atol,
         max_step=np.inf if cfg.max_step is None else cfg.max_step, first_step=cfg.first_step,
         method=cfg.method, risk_evaluator=cfg.risk_evaluator, return_diagnostics=True,
+        state_storage=cfg.state_storage,
     )
     if not (np.isfinite(risks).all() and np.isfinite(mismatch).all()):
         raise RuntimeError(f"Nonfinite output for {condition.label}, replicate {replicate}")

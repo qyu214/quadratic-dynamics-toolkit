@@ -55,7 +55,8 @@ def test_output_grid_does_not_control_accepted_steps():
 
 
 @pytest.mark.parametrize('settings',[{'method':'BDF'}, {'method':[]},
-    {'method':'LSODA','d':256,'rs':32}, {'risk_evaluator':'unsafe_trace'}])
+    {'method':'LSODA','d':256,'rs':32}, {'risk_evaluator':'unsafe_trace'},
+    {'state_storage':'restart'}])
 def test_invalid_numerical_options(settings):
     with pytest.raises(ValueError):
         SimulationConfig(**settings)
@@ -74,3 +75,42 @@ def test_method_conditions_diagnostics_and_replay(tmp_path):
     first=simulate_experiment(spec)
     pd.testing.assert_frame_equal(first,simulate_experiment(resolved),check_exact=True)
     pd.testing.assert_frame_equal(first,simulate_experiment(spec,workers=2),check_exact=True)
+
+
+@pytest.mark.parametrize('method',['RK45','DOP853','LSODA'])
+@pytest.mark.parametrize('grid',['two','dense','clustered'])
+def test_stream_samples_same_adaptive_solution(method,grid):
+    args=inputs()
+    times={'two':np.array([0,3]), 'dense':np.linspace(0,3,501),
+           'clustered':np.r_[np.linspace(0,1e-5,200),.3,1.,3.]}[grid]
+    options=dict(method=method,rtol=1e-9,atol=1e-11,first_step=.001,
+                 max_step=.2,return_diagnostics=True)
+    retained=solve(*args[:-1],times,**options)
+    stream=solve(*args[:-1],times,state_storage='stream',**options)
+    np.testing.assert_array_equal(stream[0],retained[0])
+    np.testing.assert_allclose(stream[1:3],retained[1:3],rtol=1e-12,atol=2e-14)
+    for key in ('nfev','njev','nlu','accepted_steps','saved_points'):
+        assert stream[3][key]==retained[3][key]
+    assert stream[3]['retained_state_bytes']==0
+    assert stream[3]['peak_sample_batch_bytes']<=32*(16*4+1)*8
+
+
+def test_stream_failure_is_reported(monkeypatch):
+    from src import methods_optimized
+    class FailedSolver:
+        def __init__(self,*args,**kwargs): self.status='running'
+        def step(self): self.status='failed'; return 'test integration failure'
+    monkeypatch.setitem(methods_optimized.SOLVERS,'RK45',FailedSolver)
+    with pytest.raises(RuntimeError,match='test integration failure'):
+        solve(*inputs(),state_storage='stream')
+
+
+def test_stream_parallel_and_saved_diagnostics(tmp_path):
+    spec={'base':{'d':8,'rs':2,'state_storage':'stream','time_max':.5,
+                  'n_time_points':21,'replicates':2}}
+    serial=simulate_experiment(spec)
+    pd.testing.assert_frame_equal(serial,simulate_experiment(spec,workers=2),check_exact=True)
+    output=run_experiment(spec,tmp_path/'stream')
+    diag=pd.read_csv(output/'solver_diagnostics.csv')
+    assert diag.retained_state_bytes.eq(0).all()
+    assert diag.state_storage.eq('stream').all()
