@@ -76,8 +76,8 @@ def study_plan():
     )
 
 
-def explorer_settings(condition, rates, split, budget=BUDGET):
-    init, data, reps = SPLITS[split]
+def explorer_settings(condition, rates, split, budget=BUDGET, *, split_settings=None):
+    init, data, reps = SPLITS[split] if split_settings is None else split_settings
     spec = explorer_spec(condition["model"], budget, 1, {f"eta_{i}": rate for i, rate in enumerate(rates)},
                          (init, data), reps)
     spec.update(study_id="reliable_rate_" + split, save_every=1)
@@ -112,8 +112,8 @@ def screen_choices(rows, old):
             "roles": roles}
 
 
-def measure(out, case, condition, split, rates, raw_writer, deadline):
-    cfg = explorer_settings(condition, rates, split, budget=BUDGET)
+def measure(out, case, condition, split, rates, raw_writer, deadline, *, split_settings=None):
+    cfg = explorer_settings(condition, rates, split, budget=BUDGET, split_settings=split_settings)
     _save_json(out / f"{case}-{split}.json", cfg)
     trajectory = trajectory_runner(cfg)
     runs, summaries = [], []
@@ -211,7 +211,8 @@ def plot_results(out, decisions, summary):
                         color=color, fmt=marker, ms=4, capsize=2)
             missed = table[table.mean_risk.isna()]
             ax.scatter(missed.lr, [.98]*len(missed), transform=ax.get_xaxis_transform(), color=color, marker="x")
-        ax.set(xscale="log", xlabel="Matrix rate η", ylabel="Mean terminal risk at 256 samples")
+        ax.set(xscale="log", xlim=axes[0, col].get_xlim(),
+               xlabel="Matrix rate η", ylabel="Mean terminal risk at 256 samples")
         finite = screen.mean_risk.dropna()
         if len(finite) and finite.max() > 10*finite.median():
             ax.set_yscale("symlog", linthresh=1.)
@@ -228,6 +229,8 @@ def plot_results(out, decisions, summary):
         ax.set(xlabel="Fresh samples", ylabel="Population risk", title=f"First three held-out paths at η={anchor:.4g}")
         if col == 0:
             ax.legend(fontsize=8)
+    fig.supxlabel("Bars are pointwise 95% intervals. Crosses mark incomplete risk cohorts. "
+                  "Dotted vertical lines separate the four trend windows.", fontsize=9)
     fig.savefig(out / "reliable_progress.png", dpi=160)
     fig.savefig(out / "reliable_progress.pdf")
 

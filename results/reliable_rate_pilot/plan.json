@@ -1,0 +1,86 @@
+{
+  "horizon": 256,
+  "batch_size": 1,
+  "delta": 0.05,
+  "target": 0.7,
+  "confidence": 0.95,
+  "splits": {
+    "screen": {
+      "init_seed": 49101,
+      "data_seed": 49102,
+      "replicates": 16
+    },
+    "heldout": {
+      "init_seed": 49103,
+      "data_seed": 49104,
+      "replicates": 32
+    },
+    "timing": {
+      "init_seed": 49105,
+      "data_seed": 49106,
+      "replicates": 3
+    }
+  },
+  "conditions": {
+    "isotropic16": {
+      "model": {
+        "d": 16,
+        "r": 8,
+        "rs": 4,
+        "alpha": 0.7,
+        "beta": 0.0,
+        "initialization_std": "paper",
+        "bias_initialization": "normal",
+        "risk_evaluator": "auto"
+      },
+      "previous_optimum": 0.016,
+      "rates": [
+        0.0005,
+        0.001,
+        0.002,
+        0.004,
+        0.008,
+        0.011313708498984762,
+        0.016,
+        0.019,
+        0.022627416997969524,
+        0.032,
+        0.04525483399593905
+      ]
+    },
+    "colored32": {
+      "model": {
+        "d": 32,
+        "r": 8,
+        "rs": 4,
+        "alpha": 0.09999999999999998,
+        "beta": 0.6,
+        "initialization_std": "paper",
+        "bias_initialization": "normal",
+        "risk_evaluator": "auto"
+      },
+      "previous_optimum": 0.011313708498984757,
+      "rates": [
+        0.0005,
+        0.001,
+        0.002,
+        0.004,
+        0.008,
+        0.011313708498984757,
+        0.016,
+        0.022627416997969524,
+        0.032,
+        0.04525483399593905,
+        0.064,
+        0.09
+      ]
+    }
+  },
+  "path_cap": 630,
+  "projected_time_cap_seconds": 120,
+  "wall_cap_seconds": 180,
+  "reliability_rule": "Complete, no risk above 10*max(1,R0), terminal risk below R0, both Q3 and Q4 mean risks below min(R0, Q1 mean); quarters cover steps 1..256.",
+  "screen_qualification": "One-sided 95% exact binomial lower bound >= 0.70.",
+  "roles": "Freeze largest qualifying grid rate, adjacent higher grid rate, minimum complete-cohort mean endpoint risk (lower rate breaks exact ties), and historical fixed-budget choice. If no rate qualifies, freeze the largest rate with observed success fraction >= 0.70 as a diagnostic anchor. If there is none, maximize observed success fraction (larger rate breaks ties). Include the next higher tested neighbor of that anchor. Holdout never reselects.",
+  "prior_source": "results/lr_pilot/tuner_results.csv at 38bbeba"
+}

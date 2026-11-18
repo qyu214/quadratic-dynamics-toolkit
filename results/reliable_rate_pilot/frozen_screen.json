@@ -1,0 +1,61 @@
+{
+  "isotropic16": {
+    "boundary": {
+      "highest_qualifying": 0.011313708498984762,
+      "next_higher": 0.016,
+      "status": "next_rate_unqualified",
+      "reentry": false,
+      "qualifying_rates": [
+        0.0005,
+        0.001,
+        0.002,
+        0.004,
+        0.008,
+        0.011313708498984762
+      ],
+      "qualifying_intervals": [
+        [
+          0.0005,
+          0.011313708498984762
+        ]
+      ]
+    },
+    "highest_observed_fraction_at_target": 0.022627416997969524,
+    "roles": {
+      "previous_optimum": 0.016,
+      "risk_optimum": 0.011313708498984762,
+      "reliable_candidate": 0.011313708498984762,
+      "higher_neighbor": 0.016
+    }
+  },
+  "colored32": {
+    "boundary": {
+      "highest_qualifying": 0.016,
+      "next_higher": 0.022627416997969524,
+      "status": "next_rate_unqualified",
+      "reentry": false,
+      "qualifying_rates": [
+        0.0005,
+        0.001,
+        0.002,
+        0.004,
+        0.008,
+        0.011313708498984757,
+        0.016
+      ],
+      "qualifying_intervals": [
+        [
+          0.0005,
+          0.016
+        ]
+      ]
+    },
+    "highest_observed_fraction_at_target": 0.022627416997969524,
+    "roles": {
+      "previous_optimum": 0.011313708498984757,
+      "risk_optimum": 0.016,
+      "reliable_candidate": 0.016,
+      "higher_neighbor": 0.022627416997969524
+    }
+  }
+}

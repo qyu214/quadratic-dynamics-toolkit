@@ -1,0 +1,24 @@
+{
+  "schema": "sgd-reliable-rate-pilot-v1",
+  "status": "complete",
+  "code": {
+    "commit": "906d430e8a815ada285b59559c2851112db9e6a7",
+    "tracked_files_modified": false
+  },
+  "created": "2026-11-18T20:09:55.715551+00:00",
+  "python": "3.13.15",
+  "platform": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+  "numpy": "2.5.5",
+  "scipy": "1.18.1",
+  "pandas": "3.1.1",
+  "blas_environment": {
+    "OMP_NUM_THREADS": "1",
+    "MKL_NUM_THREADS": "1",
+    "OPENBLAS_NUM_THREADS": "1",
+    "VECLIB_MAXIMUM_THREADS": "1"
+  },
+  "projected_trajectory_seconds": 4.382073321612552,
+  "paths_measured": 528,
+  "paths_timing": 6,
+  "elapsed_seconds": 4.173991624993505
+}
