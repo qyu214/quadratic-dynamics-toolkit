@@ -1,0 +1,66 @@
+{
+  "study_id": "optimizer_gf_reference",
+  "model": {
+    "alpha": 0.1,
+    "beta": 0.6,
+    "d": 16,
+    "r": 8,
+    "rs": 4,
+    "replicates": 4,
+    "seed": 71201
+  },
+  "protocol": "samples",
+  "budget": 256,
+  "save_every": 2,
+  "data_seed": 71202,
+  "gf_reference": {
+    "enabled": true,
+    "time_max": 0.4,
+    "points": 21,
+    "delta": 0.05
+  },
+  "optimizers": [
+    {
+      "label": "SGD \u00b7 trainable",
+      "algorithm": "sgd",
+      "lr": 0.02,
+      "bias_lr": 0.05,
+      "batch_size": 8
+    },
+    {
+      "label": "SGD \u00b7 exact",
+      "algorithm": "sgd",
+      "lr": 0.02,
+      "centering_mode": "exact_centering",
+      "batch_size": 8
+    },
+    {
+      "label": "SGD \u00b7 oracle",
+      "algorithm": "sgd",
+      "lr": 0.02,
+      "centering_mode": "oracle_recentered",
+      "batch_size": 8
+    },
+    {
+      "label": "Momentum \u00b7 trainable",
+      "algorithm": "momentum",
+      "lr": 0.004,
+      "bias_lr": 0.05,
+      "batch_size": 8
+    },
+    {
+      "label": "Exact polar \u00b7 exact",
+      "algorithm": "polar",
+      "lr": 0.02,
+      "centering_mode": "exact_centering",
+      "batch_size": 8
+    },
+    {
+      "label": "Polynomial Muon \u00b7 oracle",
+      "algorithm": "muon",
+      "lr": 0.02,
+      "centering_mode": "oracle_recentered",
+      "batch_size": 8
+    }
+  ]
+}
