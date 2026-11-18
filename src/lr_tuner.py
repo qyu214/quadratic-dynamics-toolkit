@@ -168,12 +168,12 @@ def search_rates(settings, evaluate):
 
     st_status, st_bracket = threshold(points, settings.stability_fraction)
     left, right = st_bracket
-    if right is None:
+    if st_status == "nonmonotone":
+        st_stop = "observed_reversal"
+    elif right is None:
         st_stop = "max_lr" if left == settings.max_lr else "probe_budget"
     elif left is None:
         st_stop = "min_lr" if right == settings.min_lr else "probe_budget"
-    elif st_status == "nonmonotone":
-        st_stop = "observed_reversal"
     else:
         st_stop = "observed_interval"
     bracket = neighbors(points,best) if best is not None else [None,None]

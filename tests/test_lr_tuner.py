@@ -151,3 +151,28 @@ def test_wilson_intervals_include_zero_and_one_for_unanimous_outcomes(n):
 
     assert _wilson(0, n)[0] == 0.
     assert _wilson(n, n)[1] == 1.
+
+
+def test_reversal_starting_at_smallest_rate_keeps_its_reason():
+    result, _ = search_rates(
+        settings(max_candidates=3),
+        lambda lr, reason: outcome(1., bad=4 if lr == 1. else 0),
+    )
+    assert result["stability_bracket"] == [None, 1.]
+    assert result["stability_status"] == "nonmonotone"
+    assert result["stability_stop"] == "observed_reversal"
+
+
+def test_finite_excursions_count_in_complete_terminal_risk(tmp_path):
+    spec = small()
+    spec.update(sample_budget=2, search=dict(initial_low=100., initial_high=400.,
+                min_lr=100., max_lr=400., max_candidates=3, stability_max_extra=0))
+    out = tmp_path / "excursions"
+    result = run_tuner(spec, out)
+    assert result["best_lr"] is not None
+    candidates = pd.read_csv(out/"candidates.csv")
+    for row in candidates.itertuples():
+        assert row.n_completed == row.n and row.finite_exploding == row.n
+        path = pd.read_csv(out/row.bundle/"trajectories.csv")
+        terminal = path.loc[path.samples == 2, "population_risk"]
+        assert row.mean_risk == pytest.approx(terminal.mean())
