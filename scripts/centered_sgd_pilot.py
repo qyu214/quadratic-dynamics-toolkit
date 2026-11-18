@@ -38,7 +38,16 @@ POINT_FIELDS = ("d", "beta", "method", "lr", "replicate", "step", "samples", "ra
                 "population_risk", "feature_risk", "bias_risk", "bias_mismatch")
 
 
-def run_path(cfg, data_seed, method, lr, replicate, horizon):
+def scaled_spectrum(cfg, covariance_scale):
+    """Scale Sigma and inversely scale H, preserving whitened teacher S and its rank floor."""
+    scale = finite_number("covariance scale", covariance_scale, strict=True)
+    lam, teacher = make_diagonal_spectrum(cfg.d, cfg.beta, cfg.alpha, cfg.r)
+    if scale == 1.:
+        return lam, teacher
+    return scale*lam, teacher/scale
+
+
+def run_path(cfg, data_seed, method, lr, replicate, horizon, *, covariance_scale=1.):
     """Run one matched online path, retaining every finite state through the horizon."""
     if method not in METHODS:
         raise ValueError(f"Unknown SGD model {method!r}")
@@ -47,7 +56,7 @@ def run_path(cfg, data_seed, method, lr, replicate, horizon):
     positive_integer("data seed", data_seed, minimum=0)
     lr = finite_number("raw matrix rate", lr, strict=True)
     started = perf_counter()
-    lam, teacher = make_diagonal_spectrum(cfg.d, cfg.beta, cfg.alpha, cfg.r)
+    lam, teacher = scaled_spectrum(cfg, covariance_scale)
     floor = rank_risk_floor(cfg.d, cfg.beta, cfg.alpha, cfg.rs, cfg.r)
     W, initial_b, init_sequence = initial_state(cfg, replicate)
     weight_hash = sha256(W.tobytes()).hexdigest()
@@ -156,7 +165,7 @@ def run(output):
         n_states, n_paths = 0, 0
         with gzip.open(output/"trajectories.csv.gz", "xt", newline="") as raw_file, \
                 (output/"runs.csv").open("x", newline="") as run_file:
-            raw = csv.DictWriter(raw_file, fieldnames=POINT_FIELDS)
+            raw = csv.DictWriter(raw_file, fieldnames=POINT_FIELDS, lineterminator="\n")
             raw.writeheader()
             for cfg, lr, method, rep in product(configs, RATES, METHODS, range(REPLICATES)):
                 if perf_counter()-started > WALL_LIMIT:
@@ -164,7 +173,7 @@ def run(output):
                 rows, summary = run_path(cfg, DATA_SEED, method, lr, rep, HORIZON)
                 raw.writerows(rows)
                 if n_paths == 0:
-                    runs = csv.DictWriter(run_file, fieldnames=list(summary))
+                    runs = csv.DictWriter(run_file, fieldnames=list(summary), lineterminator="\n")
                     runs.writeheader()
                 runs.writerow(summary)
                 n_paths += 1
