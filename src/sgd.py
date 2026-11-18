@@ -98,14 +98,19 @@ class SGDTrajectory:
 
 
 def solve_minibatch_sgd(W0, b0, lam, B, config, *, delta=0.05,
-                        replicate=0, risk_evaluator="auto"):
+                        replicate=0, risk_evaluator="auto", observer=None):
     """Return exact *noise-free* population risk at selected SGD iterates.
 
     Only the current weights and saved scalar observations are retained. The
     separate expected noisy half-squared loss is risk + noise_std**2/2.
+    An optional observer(step, risk, bias_mismatch) receives each finite saved
+    observation, including the prefix before a later nonfinite failure. It is
+    never given weights or an RNG; observation frequency still does not alter updates.
     """
     if not isinstance(config, SGDConfig):
         raise ValueError("config must be an SGDConfig")
+    if observer is not None and not callable(observer):
+        raise ValueError("observer must be callable or None")
     delta = finite_number("delta", delta, strict=True)
     positive_integer("replicate", replicate, minimum=0)
     W = np.array(W0, dtype=float, copy=True)
@@ -136,6 +141,8 @@ def solve_minibatch_sgd(W0, b0, lam, B, config, *, delta=0.05,
         if not np.isfinite(risk) or not np.isfinite(e):
             raise SGDStabilityError(step, "nonfinite exact population risk or bias mismatch")
         risks[index], mismatch[index] = risk, e
+        if observer is not None:
+            observer(int(step), float(risk), float(e))
 
     step = 0
     try:
