@@ -1,4 +1,4 @@
-PYTHON ?= python3
+PYTHON ?= $(if $(wildcard .venv/bin/python),.venv/bin/python,python3)
 .PHONY: all simulate analyze figures clean test
 
 all: simulate analyze figures width256 fixed-alpha
@@ -13,7 +13,7 @@ figures:
 	$(PYTHON) -m src.figures --raw results/raw/trajectories.csv --summary results/summary.csv --endpoints results/endpoints.csv --out results/figures
 
 test:
-	$(PYTHON) -m pytest -q
+	$(THREAD_ENV) $(PYTHON) -m pytest -q
 
 clean:
 	rm -f results/raw/trajectories.csv results/raw/run_metadata.json results/summary.csv results/endpoints.csv
@@ -60,8 +60,50 @@ stability-check:
 	$(PYTHON) -m scripts.stability_check --tight --output results/performance/stability_baseline.csv --summary results/performance/stability_baseline_summary.md
 	$(PYTHON) -m scripts.stability_check_optimized --tight --output results/performance/stability_optimized.csv --summary results/performance/stability_optimized_summary.md
 
-# A quick, one-trajectory smoke test. Does not rerun the full benchmark.
-.PHONY: demo
-demo:
+# Preserve the original Project 3 one-trajectory smoke test.
+.PHONY: demo-project3
+demo-project3:
 	$(THREAD_ENV) $(PYTHON) -m scripts.run_optimized_study --config configs/demo.json --workers 1 --output results/performance/demo/trajectories.csv
 	$(PYTHON) -c 'import pandas as pd; p="results/performance/demo/trajectories.csv"; d=pd.read_csv(p); assert len(d)==21 and d.population_risk.notna().all(); print(f"Demo OK: {len(d)} saved time points; final risk = {d.population_risk.iloc[-1]:.6g}")'
+
+# Phase 1: JSON-configurable comparisons, with a fresh output folder each run.
+CONFIG ?= configs/phase1_demo.json
+.PHONY: demo experiment
+demo:
+	$(THREAD_ENV) $(PYTHON) -m src.experiments --config configs/phase1_demo.json
+
+experiment:
+	$(THREAD_ENV) $(PYTHON) -m src.experiments --config "$(CONFIG)" --workers $(WORKERS)
+
+# Bounded numerical benchmark suite. Select a fresh directory for each rerun.
+BENCHMARK_DIR ?= results/performance/numerics-local
+DIMENSIONS ?= 256 512
+.PHONY: benchmark-numerics report-numerics
+benchmark-numerics:
+	$(THREAD_ENV) $(PYTHON) -m scripts.benchmark_numerics --group baseline --dimensions $(DIMENSIONS) --repeats $(REPEATS) --output "$(BENCHMARK_DIR)/baseline.jsonl"
+	$(THREAD_ENV) $(PYTHON) -m scripts.benchmark_numerics --group risk --dimensions $(DIMENSIONS) --repeats $(REPEATS) --output "$(BENCHMARK_DIR)/risk.jsonl"
+	$(THREAD_ENV) $(PYTHON) -m scripts.benchmark_numerics --group scaling --dimensions $(DIMENSIONS) --repeats $(REPEATS) --output "$(BENCHMARK_DIR)/scaling.jsonl"
+	$(THREAD_ENV) $(PYTHON) -m scripts.benchmark_numerics --group teacher --dimensions $(DIMENSIONS) --repeats $(REPEATS) --output "$(BENCHMARK_DIR)/teacher.jsonl"
+	$(THREAD_ENV) $(PYTHON) -m scripts.benchmark_numerics --group streaming --dimensions $(DIMENSIONS) --repeats $(REPEATS) --output "$(BENCHMARK_DIR)/streaming.jsonl"
+	$(THREAD_ENV) $(PYTHON) -m scripts.benchmark_numerics --group controls --repeats $(REPEATS) --output "$(BENCHMARK_DIR)/controls.jsonl"
+	$(THREAD_ENV) $(PYTHON) -m scripts.benchmark_numerics --group stiffness --repeats $(REPEATS) --output "$(BENCHMARK_DIR)/stiffness.jsonl"
+	$(THREAD_ENV) $(PYTHON) -m scripts.benchmark_numerics --group memory --repeats $(REPEATS) --output "$(BENCHMARK_DIR)/memory.jsonl"
+	$(THREAD_ENV) $(PYTHON) -m scripts.benchmark_pipeline --repeats $(REPEATS) --output "$(BENCHMARK_DIR)/pipeline.jsonl"
+
+report-numerics:
+	$(THREAD_ENV) $(PYTHON) -m scripts.report_numerics --input "$(BENCHMARK_DIR)"
+
+# Integrated final-project scenario and reproducible validation (UI deps required).
+VALIDATION_DIR ?= results/final_project_validation-local
+.PHONY: demo-final validate-final
+demo-final:
+	$(THREAD_ENV) $(PYTHON) -m src.experiments --config configs/final_project_validation.json
+
+validate-final:
+	$(THREAD_ENV) $(PYTHON) -m scripts.validate_final_project --output "$(VALIDATION_DIR)" --repeats $(REPEATS)
+
+# Optional local research UI: install requirements-ui.txt first.
+UI_PORT ?= 8501
+.PHONY: ui
+ui:
+	$(THREAD_ENV) $(PYTHON) -m streamlit run streamlit_app.py --server.address 127.0.0.1 --server.port $(UI_PORT) --server.headless true --browser.gatherUsageStats false

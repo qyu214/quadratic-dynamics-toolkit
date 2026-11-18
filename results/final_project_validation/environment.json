@@ -1,0 +1,232 @@
+{
+  "platform": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+  "python": "3.13.15 (main, Aug  5 2026, 12:25:43) [Clang 21.0.0 (clang-2100.1.1.101)]",
+  "packages": [
+    {
+      "name": "altair",
+      "version": "6.3.0"
+    },
+    {
+      "name": "anyio",
+      "version": "4.16.0"
+    },
+    {
+      "name": "attrs",
+      "version": "26.1.0"
+    },
+    {
+      "name": "certifi",
+      "version": "2026.10.23"
+    },
+    {
+      "name": "charset-normalizer",
+      "version": "3.5.2"
+    },
+    {
+      "name": "click",
+      "version": "8.5.1"
+    },
+    {
+      "name": "contourpy",
+      "version": "1.4.0"
+    },
+    {
+      "name": "cycler",
+      "version": "0.12.1"
+    },
+    {
+      "name": "fonttools",
+      "version": "4.68.0"
+    },
+    {
+      "name": "h11",
+      "version": "0.16.0"
+    },
+    {
+      "name": "idna",
+      "version": "3.20"
+    },
+    {
+      "name": "iniconfig",
+      "version": "2.3.1"
+    },
+    {
+      "name": "itsdangerous",
+      "version": "2.2.0"
+    },
+    {
+      "name": "Jinja2",
+      "version": "3.1.6"
+    },
+    {
+      "name": "jsonschema",
+      "version": "4.26.0"
+    },
+    {
+      "name": "jsonschema-specifications",
+      "version": "2025.9.1"
+    },
+    {
+      "name": "kiwisolver",
+      "version": "1.5.1"
+    },
+    {
+      "name": "MarkupSafe",
+      "version": "3.0.4"
+    },
+    {
+      "name": "matplotlib",
+      "version": "3.11.2"
+    },
+    {
+      "name": "narwhals",
+      "version": "2.29.0"
+    },
+    {
+      "name": "numpy",
+      "version": "2.5.5"
+    },
+    {
+      "name": "packaging",
+      "version": "26.3"
+    },
+    {
+      "name": "pandas",
+      "version": "3.1.1"
+    },
+    {
+      "name": "pillow",
+      "version": "13.0.0"
+    },
+    {
+      "name": "pip",
+      "version": "26.2"
+    },
+    {
+      "name": "pluggy",
+      "version": "1.7.0"
+    },
+    {
+      "name": "protobuf",
+      "version": "7.36.2"
+    },
+    {
+      "name": "pyarrow",
+      "version": "26.0.1"
+    },
+    {
+      "name": "pydeck",
+      "version": "0.9.3"
+    },
+    {
+      "name": "Pygments",
+      "version": "2.21.0"
+    },
+    {
+      "name": "pyparsing",
+      "version": "3.3.3"
+    },
+    {
+      "name": "pytest",
+      "version": "9.2.0"
+    },
+    {
+      "name": "python-dateutil",
+      "version": "4.0.0"
+    },
+    {
+      "name": "python-multipart",
+      "version": "0.0.34"
+    },
+    {
+      "name": "referencing",
+      "version": "0.37.0"
+    },
+    {
+      "name": "requests",
+      "version": "2.34.2"
+    },
+    {
+      "name": "rpds-py",
+      "version": "2026.9.1"
+    },
+    {
+      "name": "scipy",
+      "version": "1.18.1"
+    },
+    {
+      "name": "starlette",
+      "version": "1.10.0"
+    },
+    {
+      "name": "streamlit",
+      "version": "1.67.0"
+    },
+    {
+      "name": "typing_extensions",
+      "version": "4.16.0"
+    },
+    {
+      "name": "tzdata",
+      "version": "2026.6"
+    },
+    {
+      "name": "urllib3",
+      "version": "2.8.0"
+    },
+    {
+      "name": "uvicorn",
+      "version": "0.54.0"
+    },
+    {
+      "name": "websockets",
+      "version": "17.4"
+    }
+  ],
+  "validation_source_commit": "1d87371bfd5bbc12f9dcef942f0007d4a99dc975",
+  "source_sha256": {
+    "streamlit_app.py": "9de1bd35d061757a86f117bd98c877e744759bb725e07330793aa19ecaebd988",
+    "scripts/validate_final_project.py": "dfb1829044828eea50fb2cfc8dc49964e7040150082bbfba8dbd73ad4e6baed3",
+    "src/simulation.py": "cae0c42b8072309d1d2e7b993d9eb35303cee96ec24f12533f071db1cfc95fcc",
+    "src/experiment_config.py": "50ed0f2cc878f3fcfc5c02c76c51a82d651050a66fbbb0a5ee27cdd3501dce8c",
+    "src/metrics.py": "dcd03514c3d4f74e249f954f68c995a0ed0ac2ae998a4022b105063e027c96ce",
+    "src/methods_optimized.py": "52abf633a7a60af95e49e89f3706bb966e71d420d3eceb08fa2ad234c52de275",
+    "src/fixed_alpha_figures.py": "25b2ff83f05b9d64a47bf88f6fc0a2fb87acbd5d2e4eb138e1485de287459da8",
+    "src/methods.py": "eaed6a24b2f79a7bd2dab90a4eb35733f48615f1032d8daefa2553d5b839ed3c",
+    "src/__init__.py": "7e13d334788a9c3e8e72e9adb8d4cbe1fa71214f400590d0ab91b99c23311403",
+    "src/comparison.py": "6ab484c8d4a17ad648d2e1d671af57e94aa65a9bd247dfbd65f1f8e94f396b94",
+    "src/width_pilot_figures.py": "a53da202748b04c144a545b0216152e2a6bccf3b0ce995549564ce30905e9f39",
+    "src/experiments.py": "d60c0398fb1e184ce81bee9fd32e02305d40356fbfbb9cfc4b0ee458210b47b7",
+    "src/figures.py": "05316e0718f0b61026138d9c45cb3e417bb66e66f2f6c66d4bb83064bb19bb5b",
+    "src/risk.py": "36636e9f6cf0391f6372ad5bd05d2c551790b4dc68ca6b8dfef54d0c2678c48e",
+    "src/dgps.py": "ac189334d05d999296fd7aeaf2a09cddb9919e2fe10b9f19704bde21a0c9fc94",
+    "src/ui_support.py": "5f6a38964e87f79b636c100e908b40a186d153f654e54c5ea5df02ebf2903a29",
+    "src/analyze.py": "7b816b919e26a4747d54d7852c9e8c71437534b444bc3399676d82a057dbbfcc"
+  },
+  "threads": {
+    "OPENBLAS_NUM_THREADS": "1",
+    "VECLIB_MAXIMUM_THREADS": "1",
+    "OMP_NUM_THREADS": "1",
+    "MKL_NUM_THREADS": "1"
+  },
+  "baseline": "217 passed in 25.15s",
+  "final_suite": "228 passed in 32.66s",
+  "pip_check": "No broken requirements found",
+  "timing_note": "3 fresh child processes per mode; each experiment has 3 conditions x 3 paired seeded replicates",
+  "ui_note": "AppTest runs both full-size modes using the real backend; no manual browser study yet",
+  "clean_install_check": {
+    "requirements": "requirements-demo.txt",
+    "isolated_environment": true,
+    "platform": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+    "python": "3.13.15 (main, Aug  5 2026, 12:25:43) [Clang 21.0.0 (clang-2100.1.1.101)]",
+    "full_suite": "228 passed in 53.51s",
+    "pip_check": "No broken requirements found",
+    "source_commit": "59ebcf13a6f4f27a338631d89a3579ca65c7ab5f",
+    "note": "Fresh install on the same machine; no cross-platform claim. Application/backend code unchanged since validation_source_commit."
+  },
+  "server_smoke_check": {
+    "command": "make ui UI_PORT=8504",
+    "health_endpoint": "/_stcore/health",
+    "response": "ok"
+  }
+}

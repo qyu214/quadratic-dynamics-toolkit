@@ -1,0 +1,23 @@
+{
+  "timing_repeats": 3,
+  "model_replicates": 3,
+  "conditions": 3,
+  "saved_times": 161,
+  "rows_per_run": 1449,
+  "maximum_risk_difference": 0.0,
+  "maximum_bias_difference": 0.0,
+  "maximum_risk_tightening_difference": 1.651240095768003e-07,
+  "maximum_bias_tightening_difference": 6.926103095494796e-07,
+  "minimum_gap_to_floor": 0.0007666316269155093,
+  "identical_solver_work": true,
+  "memory_scope": "fresh process peak RSS including imports; simulation peak sampled before summaries/figures",
+  "ui": {
+    "execution_count": 2,
+    "runs": [
+      "results/final_project_validation/ui-runs/final_project_validation-20261118T021442.752371Z",
+      "results/final_project_validation/ui-runs/final_project_validation-20261118T021446.714974Z"
+    ],
+    "matched_backend": true,
+    "numerical_and_plot_edits_did_not_simulate": true
+  }
+}
