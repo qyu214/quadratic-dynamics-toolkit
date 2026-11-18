@@ -105,8 +105,10 @@ before starting Python to avoid multiplying BLAS threads across processes.
 | `seed` | `20261019` | Nonnegative integer master seed |
 | `replicates` | `3` | Positive number of random initializations per condition |
 | `delta` | `0.05` | Positive bias timescale in `b' = -e/delta` |
-| `rtol`, `atol` | `1e-8`, `1e-10` | Positive scalar RK45 tolerances |
-| `max_step`, `first_step` | `null`, `null` | Optional positive RK45 controls; null keeps SciPy's defaults |
+| `rtol`, `atol` | `1e-8`, `1e-10` | Positive scalar ODE tolerances |
+| `method` | `"RK45"` | `"RK45"`, `"DOP853"`, or small-system `"LSODA"` (at most 2048 state variables) |
+| `risk_evaluator` | `"auto"` | Guarded low-rank risk; `"blocked"` forces stable residual blocks; `"dense"` uses the original reference |
+| `max_step`, `first_step` | `null`, `null` | Optional positive ODE controls; null keeps SciPy's defaults |
 
 For an explicit grid, set `"time_grid": "explicit"`, `"time_max": 10`, and
 `"times": [0, 0.01, 0.1, 1, 5, 10]`. The initial state is always at `t=0`.
@@ -141,6 +143,7 @@ Each experiment saves:
 - `summary.csv`: mean risk, sample SD, MCSE, pointwise 95% Student-t interval,
   mean absolute bias mismatch, and gap to the floor, grouped by condition and time.
 - `endpoints.csv`: the same statistics at each condition's final saved time.
+- `solver_diagnostics.csv`: per-trajectory RHS/Jacobian/LU counts, accepted internal steps, saved points, timings, state storage, and risk fallback counts.
 - `metadata.json`: completion/failure status, timing, versions, Git commit/state,
   workers, BLAS thread settings, RNG convention, and plotting conventions.
 - `figures/`: overlaid means in linear and log-log scales, each as PNG and PDF.
@@ -181,7 +184,7 @@ W' = -rs * grad_W R,        b' = -e/delta.
 
 The full student matrix evolves; it is not constrained to be diagonal.
 The optimized RHS still uses `W.T @ (Sigma W)` without dense `d x d`
-intermediates. Risk evaluation at saved times uses the original function.
+intermediates. Risk evaluation uses a guarded low-rank identity with a stable block fallback near cancellation. The original dense function remains selectable as a reference.
 
 Writing `s_i = i**(-(alpha+beta)) / sqrt(sum_{j=1}^r j**(-2*(alpha+beta)))`
 for `i <= r`, the oracle rank-constrained risk floor is
@@ -215,3 +218,12 @@ streaming, checkpoint/resume, and large-scale orchestration are future work.
 
 ChatGPT assisted with the original simulation/optimization work. Codex assisted
 with the Phase 1 configuration, comparison framework, tests, and documentation.
+
+
+## Numerical performance
+
+See [the performance report](docs/PERFORMANCE.md) for derivations, controlled
+benchmarks, solver accuracy, memory costs and limitations. RK45 and all existing
+tolerance defaults are preserved. To compare methods without editing Python,
+use `"sweep": {"parameter": "method", "values": ["RK45", "DOP853"]}`.
+Always check both risk and bias errors before choosing a faster method.

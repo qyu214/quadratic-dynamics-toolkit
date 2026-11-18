@@ -93,3 +93,65 @@ Near interpolation, the extra trace attempt makes auto slower than forced
 blocks, but both are faster and smaller than dense evaluation in these tests.
 Covariance-risk tests also cover full-rank interpolation down to about 1e-24,
 exact representable residuals, rank-deficient teachers, and attainable floors.
+
+
+## Integration methods and reference validation
+
+`method` selects RK45 (unchanged default), DOP853, or LSODA. Phase 1 retains
+rtol=1e-8/atol=1e-10; the legacy solver entry point retains 1e-6/1e-8.
+`max_step` and `first_step` retain their meanings. The RHS arithmetic is unchanged.
+`solver_diagnostics.csv` records nfev, njev, nlu, accepted steps, saved points,
+state dimension, timings, retained state bytes and risk evaluation paths for
+every condition/replicate. The Python solver keeps its three-array return;
+`return_diagnostics=True` adds a fourth dictionary. Timers instrument the same
+work in the archived baseline and current solver.
+
+Each numerical benchmark uses dense risk evaluation on a DOP853 reference at
+rtol=2e-13/atol=2e-15, cross-checked with RK45 at 1e-12/1e-14 and DOP853 at
+1e-12/1e-14. Reference differences, all saved observable arrays, and solver work
+are retained in `results/performance/numerics/references/`. Reference validation
+fails if any observed risk or bias discrepancy exceeds 1e-8. This is an empirical
+convergence check, not proof of exact solutions. Risk and bias errors are
+reported separately over the whole requested grid, and at the endpoint.
+
+At d=2048, rs=512 (21 outputs, T=2), median original RK45 time is 3.70 s;
+guarded risk plus compact teacher reduces it to 3.21 s. DOP853 takes 3.51 s
+and peaks at about 791 MiB versus RK45's 607 MiB. Its maximum bias error is
+9.69e-5 versus RK45's 3.65e-7 at the same tolerances. At fixed rs=32,
+d=2048, total time falls from 0.262 s to 0.086 s using RK45, or 0.075 s using
+DOP853, but DOP853 again has larger observable errors. Equal local tolerances
+do not imply equal global accuracy. High-dimensional error norms can dilute
+a single bias component among many weights. DOP853 is an option to benchmark,
+not a new default. No tolerances were relaxed to obtain the adopted speedup.
+
+The controls study (d=256, rs=32, T=10) compares rtol=1e-6,1e-8,1e-10 with
+atol=rtol/100, max_step=0.05,0.2,unbounded, and 21,101,501 output points.
+The looser trials measure trade-offs only. RK45 has identical nfev and accepted
+steps across output grids; DOP853 has identical accepted steps but can spend
+additional RHS evaluations constructing its dense interpolants. Neither saved
+time count nor nfev is an internal-step count.
+
+For fast bias dynamics, put F=W' with the 2e Sigma W term removed. Then
+
+    e' = -(1/delta + 4 ||Sigma W||_F^2/rs)e
+         - (2/rs) tr(W^T Sigma F).
+
+Freezing the slow weights exposes a fast decay rate at least 1/delta. The
+small-system study (d=16,rs=4) reduces delta from .05 to .005 to .0005.
+RK45 nfev increases 542 -> 1922 -> 8852. LSODA uses 0 -> 7 -> 25 Jacobian/LU
+operations and becomes useful in the stiff cases. At delta=.0005 it takes
+about 0.017 s versus RK45 0.075 s, with a different accuracy trade-off.
+These results do not justify LSODA for large systems: its unstructured dense
+Jacobian needs O((d rs)^2) memory and expensive factorization. Configuration
+rejects LSODA above 2048 state variables as a conservative resource guard.
+BDF/Radau were not adopted; no sparse Jacobian or large-system implicit solver
+was developed. See SciPy's [solve_ivp](https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.solve_ivp.html),
+[RK45](https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.RK45.html),
+[DOP853](https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.DOP853.html), and
+[LSODA](https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.LSODA.html)
+API documentation for integration and interpolation semantics.
+
+Regression status at this stage: 126 tests passed, including the original 87;
+archived RK45 with dense risk is bitwise identical on tested trajectories.
+An LSODA diagnostic serialization issue (NumPy integer counters) was fixed by
+normalizing counters to Python integers; it did not affect numerical results.

@@ -17,7 +17,7 @@ import pandas as pd
 import scipy
 
 from .comparison import plot_comparison, summarize_results
-from .dgps import initialize_bias, initialize_student, make_diagonal_model
+from .dgps import initialize_bias, initialize_student, make_diagonal_spectrum
 from .experiment_config import Condition, ExperimentConfig, SimulationConfig, positive_integer
 from .methods_optimized import solve_paper_population_gf_optimized
 from .metrics import rank_risk_floor
@@ -30,10 +30,11 @@ def _run_replicate(job):
     rng = np.random.default_rng(np.random.SeedSequence(seed_sequence))
     W0 = initialize_student(rng, cfg.d, cfg.rs, cfg.initialization_std)
     b0 = initialize_bias(rng, cfg.bias_initialization)
-    lam, B = make_diagonal_model(cfg.d, cfg.beta, cfg.alpha, cfg.r)
-    times, risks, mismatch = solve_paper_population_gf_optimized(
+    lam, B = make_diagonal_spectrum(cfg.d, cfg.beta, cfg.alpha, cfg.r)
+    times, risks, mismatch, diagnostics = solve_paper_population_gf_optimized(
         W0, b0, lam, B, cfg.build_times(), delta=cfg.delta, rtol=cfg.rtol, atol=cfg.atol,
         max_step=np.inf if cfg.max_step is None else cfg.max_step, first_step=cfg.first_step,
+        method=cfg.method, risk_evaluator=cfg.risk_evaluator, return_diagnostics=True,
     )
     if not (np.isfinite(risks).all() and np.isfinite(mismatch).all()):
         raise RuntimeError(f"Nonfinite output for {condition.label}, replicate {replicate}")
@@ -44,12 +45,13 @@ def _run_replicate(job):
         "seed": cfg.seed, "replicate": replicate,
         "seed_sequence": json.dumps(seed_sequence), "rank_floor": floor,
     }
-    return [{**identity, "time": float(t), "population_risk": float(risk),
+    rows = [{**identity, "time": float(t), "population_risk": float(risk),
              "bias_mismatch": float(e), "gap_to_floor": float(risk - floor)}
             for t, risk, e in zip(times, risks, mismatch)]
+    return rows, {**identity, **diagnostics}
 
 
-def simulate_experiment(spec, *, workers=None):
+def simulate_experiment(spec, *, workers=None, return_diagnostics=False):
     """Return all raw trajectories in deterministic condition/replicate/time order.
 
     Uses Project 3's SeedSequence(seed, d, rs, replicate) convention and spawn
@@ -66,7 +68,10 @@ def simulate_experiment(spec, *, workers=None):
     else:
         with ProcessPoolExecutor(max_workers=workers, mp_context=mp.get_context("spawn")) as pool:
             batches = list(pool.map(_run_replicate, jobs))
-    return pd.DataFrame.from_records([row for batch in batches for row in batch])
+    raw = pd.DataFrame.from_records([row for batch, _ in batches for row in batch])
+    if return_diagnostics:
+        return raw, pd.DataFrame.from_records([diagnostics for _, diagnostics in batches])
+    return raw
 
 
 def simulate(config: SimulationConfig):
@@ -110,7 +115,9 @@ def run_experiment(spec, output=None, *, workers=None):
     _save_json(output / "conditions.json", conditions)
     metadata = {
         "status": "running", "created_utc": stamp, "workers": experiment.workers,
-        "solver": "Project 3 low-rank population GF / scipy RK45",
+        "solver": "Project 3 low-rank population GF / scipy",
+        "methods": sorted({c.config.method for c in experiment.conditions}),
+        "diagnostics": "solver_diagnostics.csv; accepted steps differ from saved output points",
         "rng": "PCG64 / SeedSequence(seed, d, rs, replicate)",
         "pairing": "same W0/b0 for equal seed, d, rs, replicate and initialization settings",
         "gf_convention": "Main-text risk ||Sigma^(1/2)(WW.T/rs-B)Sigma^(1/2)||_F^2 + e^2/2",
@@ -126,8 +133,9 @@ def run_experiment(spec, output=None, *, workers=None):
     _save_json(output / "metadata.json", metadata)
     start = time.perf_counter()
     try:
-        raw = simulate_experiment(experiment)
+        raw, diagnostics = simulate_experiment(experiment, return_diagnostics=True)
         metadata["simulation_seconds"] = time.perf_counter() - start
+        diagnostics.to_csv(output / "solver_diagnostics.csv", index=False)
         raw.to_csv(output / "trajectories.csv", index=False)
         summary, endpoints = summarize_results(raw)
         summary.to_csv(output / "summary.csv", index=False)
