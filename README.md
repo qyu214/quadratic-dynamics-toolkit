@@ -64,7 +64,7 @@ Set `estimator="oracle_raw"` for the control that holds the population trace fix
 The Streamlit workspace compares SGD, momentum SGD with optional Nesterov, exact-polar Muon and polynomial Muon. Each optimizer supports Trainable Bias, Exact Centering and the advanced Oracle Recentered diagnostic. The new study compares these choices with matched weights and fresh samples. The original optimizer pilot covers dimensions 16, 32 and 64. [Centering study and figures](docs/OPTIMIZER_CENTERING_RESULTS.md) · [Original optimizer pilot](docs/OPTIMIZER_PILOT.md) · [Optimizer conventions](docs/OPTIMIZER_DESIGN.md)
 
 ```bash
-git switch feature/optimizer-centering-modes
+git switch feature/optimizer-gf-reference
 python3.13 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements-ui.txt
@@ -79,6 +79,8 @@ Open the local address printed by Streamlit and choose **Workspace → Optimizer
 Choose **Compare centering modes** to hold one optimizer fixed. Select the trainable random and balanced baselines, Exact Centering, or Oracle Recentered. An optional comma-separated matrix learning-rate grid crosses the selected conditions with every rate. In the other experiment modes, **Centering mode** in the model controls applies the same strategy to every optimizer. The trainable model also supports zero bias initialization.
 
 Choose fixed updates or a fixed number of fresh samples. For sample budgets, each selected batch size must divide the budget exactly. **Run optimizer experiment** saves a new bundle. **Trajectories** displays total risk, feature risk, squared bias mismatch divided by two, signed mismatch, learned scalar bias, floor gap, or time. The two structural modes enforce zero mismatch and have no learned scalar. **Stability** displays outcomes for all planned replicates. **Learning-rate sensitivity** compares planned endpoints while holding the other settings fixed. These views, plot filters and downloads use saved results. Endpoint tables include paired differences. **Parameter sweep** expands a list of values for a chosen hyperparameter.
+
+For a **Population GF reference**, enable the option before running the optimizer experiment. In **Trajectories**, choose population risk, feature risk or risk minus floor. Ordinary SGD has a matched GF time of `step × matrix learning rate / student width`. The trainable-bias reference also matches the scalar SGD rate. Momentum and both Muon variants display their references on a separate GF-time axis. Changing the quantity, horizontal axis, interval visibility or overlay visibility reads the saved run. Open **optimizer_gf_reference/demo** to explore a small paired comparison immediately. To run it again from the CLI, use `python -m src.optimizer_experiments configs/optimizer_gf_reference.json`. [GF fields, clocks and verification](docs/OPTIMIZER_GF_REFERENCE.md)
 
 **Open an optimizer run** lists local experiments and the checked-in studies. Try **optimizer_centering_study/sgd_checkpoint** for a small comparison or **optimizer_centering_study/four_optimizer_comparison** for all four methods. Use **Configuration and downloads** for the settings, trajectory CSVs and complete ZIP, or download the displayed figure. Select **Population gradient flow** to return to the GF workspace.
 
