@@ -125,3 +125,9 @@ validate-sgd-spectral:
 .PHONY: demo-optimizers
 demo-optimizers:
 	$(THREAD_ENV) $(PYTHON) -m src.optimizer_experiments configs/optimizer_demo.json
+
+# Fixed-sample-budget rate tuning. Each run uses a fresh output directory.
+LR_CONFIG ?= configs/lr_tuner_demo.json
+.PHONY: tune-lr
+tune-lr:
+	$(THREAD_ENV) $(PYTHON) -m src.lr_tuner "$(LR_CONFIG)"

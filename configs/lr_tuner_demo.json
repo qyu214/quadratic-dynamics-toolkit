@@ -1,0 +1,19 @@
+{
+  "model": {
+    "d": 32, "r": 8, "rs": 4, "alpha": 0.1, "beta": 0.6,
+    "initialization_std": "paper", "bias_initialization": "normal"
+  },
+  "optimizer": {"algorithm": "sgd", "bias_rule": "sgd", "weight_decay": 0.0},
+  "sample_budget": 128,
+  "batch_size": 1,
+  "noise_std": 0.0,
+  "bias_lr_ratio": 20.0,
+  "tuning": {"init_seed": 5071, "data_seed": 5072, "replicates": 3},
+  "heldout": {"init_seed": 5073, "data_seed": 5074, "replicates": 6},
+  "search": {
+    "initial_low": 0.001, "initial_high": 0.016,
+    "min_lr": 0.0000152587890625, "max_lr": 0.512, "factor": 2,
+    "max_candidates": 8, "refinements": 2, "stability_max_extra": 3,
+    "stability_refinements": 1, "stability_fraction": 0.5
+  }
+}
