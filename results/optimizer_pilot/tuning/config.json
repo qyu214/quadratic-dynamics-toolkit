@@ -1,0 +1,160 @@
+{
+  "study_id": "pilot_tuning",
+  "model": {
+    "d": 32,
+    "r": 16,
+    "rs": 8,
+    "alpha": 0.35,
+    "beta": 0.35,
+    "replicates": 4,
+    "seed": 34012,
+    "initialization_std": "paper",
+    "bias_initialization": "normal",
+    "risk_evaluator": "auto"
+  },
+  "data_seed": 44012,
+  "noise_std": 0.0,
+  "protocol": "steps",
+  "budget": 64,
+  "save_every": 4,
+  "optimizers": [
+    {
+      "label": "sgd-0.032",
+      "algorithm": "sgd",
+      "lr": 0.032,
+      "batch_size": 32,
+      "bias_lr": 0.02,
+      "bias_rule": "sgd",
+      "weight_decay": 0.0
+    },
+    {
+      "label": "sgd-0.128",
+      "algorithm": "sgd",
+      "lr": 0.128,
+      "batch_size": 32,
+      "bias_lr": 0.02,
+      "bias_rule": "sgd",
+      "weight_decay": 0.0
+    },
+    {
+      "label": "sgd-0.512",
+      "algorithm": "sgd",
+      "lr": 0.512,
+      "batch_size": 32,
+      "bias_lr": 0.02,
+      "bias_rule": "sgd",
+      "weight_decay": 0.0
+    },
+    {
+      "label": "momentum-0.004",
+      "algorithm": "momentum",
+      "lr": 0.004,
+      "batch_size": 32,
+      "bias_lr": 0.02,
+      "bias_rule": "sgd",
+      "weight_decay": 0.0,
+      "momentum": 0.9,
+      "nesterov": true
+    },
+    {
+      "label": "momentum-0.016",
+      "algorithm": "momentum",
+      "lr": 0.016,
+      "batch_size": 32,
+      "bias_lr": 0.02,
+      "bias_rule": "sgd",
+      "weight_decay": 0.0,
+      "momentum": 0.9,
+      "nesterov": true
+    },
+    {
+      "label": "momentum-0.064",
+      "algorithm": "momentum",
+      "lr": 0.064,
+      "batch_size": 32,
+      "bias_lr": 0.02,
+      "bias_rule": "sgd",
+      "weight_decay": 0.0,
+      "momentum": 0.9,
+      "nesterov": true
+    },
+    {
+      "label": "polar-0.008",
+      "algorithm": "polar",
+      "lr": 0.008,
+      "batch_size": 32,
+      "bias_lr": 0.02,
+      "bias_rule": "sgd",
+      "weight_decay": 0.0,
+      "momentum": 0.9,
+      "nesterov": true,
+      "shape_scale": "original"
+    },
+    {
+      "label": "polar-0.032",
+      "algorithm": "polar",
+      "lr": 0.032,
+      "batch_size": 32,
+      "bias_lr": 0.02,
+      "bias_rule": "sgd",
+      "weight_decay": 0.0,
+      "momentum": 0.9,
+      "nesterov": true,
+      "shape_scale": "original"
+    },
+    {
+      "label": "polar-0.128",
+      "algorithm": "polar",
+      "lr": 0.128,
+      "batch_size": 32,
+      "bias_lr": 0.02,
+      "bias_rule": "sgd",
+      "weight_decay": 0.0,
+      "momentum": 0.9,
+      "nesterov": true,
+      "shape_scale": "original"
+    },
+    {
+      "label": "muon-0.008",
+      "algorithm": "muon",
+      "lr": 0.008,
+      "batch_size": 32,
+      "bias_lr": 0.02,
+      "bias_rule": "sgd",
+      "weight_decay": 0.0,
+      "momentum": 0.9,
+      "nesterov": true,
+      "shape_scale": "original",
+      "precision": "float64",
+      "ns_steps": 5
+    },
+    {
+      "label": "muon-0.032",
+      "algorithm": "muon",
+      "lr": 0.032,
+      "batch_size": 32,
+      "bias_lr": 0.02,
+      "bias_rule": "sgd",
+      "weight_decay": 0.0,
+      "momentum": 0.9,
+      "nesterov": true,
+      "shape_scale": "original",
+      "precision": "float64",
+      "ns_steps": 5
+    },
+    {
+      "label": "muon-0.128",
+      "algorithm": "muon",
+      "lr": 0.128,
+      "batch_size": 32,
+      "bias_lr": 0.02,
+      "bias_rule": "sgd",
+      "weight_decay": 0.0,
+      "momentum": 0.9,
+      "nesterov": true,
+      "shape_scale": "original",
+      "precision": "float64",
+      "ns_steps": 5
+    }
+  ]
+}

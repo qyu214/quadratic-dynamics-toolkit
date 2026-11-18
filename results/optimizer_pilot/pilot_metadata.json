@@ -1,0 +1,10 @@
+{
+  "elapsed_seconds": 3.4733155419962713,
+  "main_trajectory_seconds": 0.9102077900606673,
+  "benchmark_projected_main_seconds": 0.9106560023501515,
+  "timing_trajectories": 36,
+  "tuning_trajectories": 48,
+  "heldout_trajectories": 288,
+  "extra_sample_budget_trajectories": 32,
+  "precision_subset_trajectories": 8
+}

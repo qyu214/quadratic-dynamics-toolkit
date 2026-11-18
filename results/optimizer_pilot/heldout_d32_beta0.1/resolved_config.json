@@ -1,0 +1,78 @@
+{
+  "study_id": "pilot_evaluation",
+  "protocol": "steps",
+  "budget": 64,
+  "save_every": 4,
+  "data_seed": 44013,
+  "noise_std": 0.0,
+  "model": {
+    "d": 32,
+    "r": 16,
+    "rs": 8,
+    "alpha": 0.6,
+    "beta": 0.1,
+    "seed": 34013,
+    "initialization_std": "paper",
+    "bias_initialization": "normal",
+    "risk_evaluator": "auto",
+    "replicates": 8
+  },
+  "optimizers": [
+    {
+      "label": "sgd",
+      "batch_size": 32,
+      "algorithm": "sgd",
+      "lr": 0.512,
+      "bias_lr": 0.02,
+      "momentum": 0.95,
+      "nesterov": true,
+      "weight_decay": 0.0,
+      "shape_scale": "original",
+      "ns_steps": 5,
+      "precision": "float64",
+      "bias_rule": "sgd"
+    },
+    {
+      "label": "momentum",
+      "batch_size": 32,
+      "algorithm": "momentum",
+      "lr": 0.064,
+      "bias_lr": 0.02,
+      "momentum": 0.9,
+      "nesterov": true,
+      "weight_decay": 0.0,
+      "shape_scale": "original",
+      "ns_steps": 5,
+      "precision": "float64",
+      "bias_rule": "sgd"
+    },
+    {
+      "label": "polar",
+      "batch_size": 32,
+      "algorithm": "polar",
+      "lr": 0.032,
+      "bias_lr": 0.02,
+      "momentum": 0.9,
+      "nesterov": true,
+      "weight_decay": 0.0,
+      "shape_scale": "original",
+      "ns_steps": 5,
+      "precision": "float64",
+      "bias_rule": "sgd"
+    },
+    {
+      "label": "muon",
+      "batch_size": 32,
+      "algorithm": "muon",
+      "lr": 0.032,
+      "bias_lr": 0.02,
+      "momentum": 0.9,
+      "nesterov": true,
+      "weight_decay": 0.0,
+      "shape_scale": "original",
+      "ns_steps": 5,
+      "precision": "float64",
+      "bias_rule": "sgd"
+    }
+  ]
+}
