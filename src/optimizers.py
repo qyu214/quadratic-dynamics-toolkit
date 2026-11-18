@@ -137,7 +137,7 @@ def ns_direction(matrix, steps=5, precision="float64"):
 
 
 class Optimizer:
-    """State of one trajectory. step updates float64 weights in place and returns b."""
+    """Matrix and optional scalar optimizer state for one trajectory."""
     def __init__(self, config, shape):
         if not isinstance(config, OptimizerConfig):
             raise ValueError("expected OptimizerConfig")
@@ -151,6 +151,7 @@ class Optimizer:
                        if config.algorithm != "sgd" else None)
         self.bias_first = self.bias_second = 0.0
         self.steps = 0
+        self.bias_steps = 0
         self.scale = 1.0
         if config.algorithm in ("polar", "muon"):
             if config.shape_scale == "original":
@@ -160,16 +161,14 @@ class Optimizer:
         if config.precision == "torch_bf16":
             _reference_kernel()
 
-    def step(self, W, b, g, u):
+    def step_matrix(self, W, g):
+        """Update float64 weights in place using the configured matrix algorithm."""
         if not isinstance(W, np.ndarray) or W.dtype != np.float64 or W.shape != self.shape:
             raise ValueError("W must have the configured shape and float64 dtype")
         g = _matrix(g)
         if g.shape != self.shape:
             raise ValueError("gradient shape must match W")
-        if not np.isfinite(b) or not np.isfinite(u):
-            raise FloatingPointError("nonfinite bias or bias gradient")
         cfg = self.config
-        step = self.steps + 1
         with np.errstate(over="raise", invalid="raise", divide="raise"):
             buffer = self.buffer
             if cfg.algorithm == "sgd":
@@ -191,13 +190,6 @@ class Optimizer:
                 direction = (polar_direction(h) if cfg.algorithm == "polar"
                              else ns_direction(h, cfg.ns_steps, cfg.precision))
 
-            first, second = self.bias_first, self.bias_second
-            bias_direction = u
-            if cfg.bias_rule == "adam":
-                first = 0.9 * first + 0.1 * u
-                second = 0.95 * second + 0.05 * np.square(u)
-                bias_direction = (first / (1 - 0.9**step)) / (np.sqrt(second / (1 - 0.95**step)) + 1e-10)
-            next_b = b - cfg.bias_lr * bias_direction
             if cfg.precision == "torch_bf16":
                 # Match the reference parameter dtype, decay and add_(alpha=...) arithmetic.
                 torch, _ = _reference_kernel()
@@ -205,9 +197,30 @@ class Optimizer:
                 next_W = weight.add_(torch.from_numpy(direction), alpha=-cfg.lr*self.scale).numpy()
             else:
                 next_W = (1 - cfg.lr * cfg.weight_decay) * W - (cfg.lr * self.scale) * direction
-            if not np.isfinite(next_W).all() or not np.isfinite(next_b):
-                raise FloatingPointError("nonfinite weights or bias")
+            if not np.isfinite(next_W).all():
+                raise FloatingPointError("nonfinite weights")
         W[...] = next_W
-        self.steps, self.buffer = step, buffer
+        self.steps += 1
+        self.buffer = buffer
+
+    def step(self, W, b, g, u):
+        """Update the matrix and learned scalar atomically and return the new bias."""
+        if not np.isfinite(b) or not np.isfinite(u):
+            raise FloatingPointError("nonfinite bias or bias gradient")
+        cfg = self.config
+        step = self.bias_steps + 1
+        with np.errstate(over="raise", invalid="raise", divide="raise"):
+            first, second = self.bias_first, self.bias_second
+            bias_direction = u
+            if cfg.bias_rule == "adam":
+                first = 0.9 * first + 0.1 * u
+                second = 0.95 * second + 0.05 * np.square(u)
+                bias_direction = (first / (1 - 0.9**step)) / (np.sqrt(second / (1 - 0.95**step)) + 1e-10)
+            next_b = float(b - cfg.bias_lr * bias_direction)
+            if not np.isfinite(next_b):
+                raise FloatingPointError("nonfinite bias")
+        # The scalar proposal is finite; commit it only after the matrix step succeeds.
+        self.step_matrix(W, g)
+        self.bias_steps = step
         self.bias_first, self.bias_second = first, second
-        return float(next_b)
+        return next_b
