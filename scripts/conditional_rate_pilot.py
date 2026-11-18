@@ -2,7 +2,7 @@
 import argparse
 import hashlib
 import json
-from math import prod
+from math import comb, prod
 from pathlib import Path
 
 import numpy as np
@@ -40,12 +40,11 @@ def spectral_certificate(W, b, lam, teacher, *, delta, noise_std=0.):
     energy = np.sum(grad**2) + e**2 / delta
     if energy == 0.:
         return 0.
-    # ||X||_p denotes (E |X|^p)^(1/p). Both constants below use X ~ N(0,1).
+    # Standard normal moments, with the centered chi-square moment summed in exact integers.
     normal12 = prod(range(1, 12, 2))**(1/12)
-    normal24_squared = prod(range(1, 24, 2))**(1/12)
-    rank_bound = min(len(lam), m + np.count_nonzero(teacher))
-    q12 = (normal24_squared + 1) * np.sqrt(rank_bound) * np.linalg.norm(A)
-    q12 += abs(e) + noise_std * normal12
+    chi_square_centered_moment = sum(comb(12, j) * (-1)**(12-j) * prod(range(1, 2*j, 2))
+                                     for j in range(13))
+    q12 = chi_square_centered_moment**(1/12) * np.linalg.norm(A) + abs(e) + noise_std * normal12
     q2 = np.sqrt(2*risk + noise_std**2)
     P4 = (2/m) * q12 * normal12**2 * np.linalg.norm(lam) * np.sqrt(trace_M)
     D2 = (2 + np.sqrt(2)) * np.sqrt(trace_M) * P4 + q2/(np.sqrt(2)*delta)
@@ -99,6 +98,25 @@ def plot(states, output):
     fig.savefig(output/"conditional_boundaries.png", dpi=150)
 
 
+def frozen_rate_drifts(states, selections):
+    """Evaluate the polynomial at the frozen rates on fixed historical-rate reference paths."""
+    rows = []
+    for case, decision in selections.items():
+        roles = decision["roles"]
+        for rate in sorted({value for value in roles.values() if value is not None}):
+            for step in CHECKPOINTS:
+                group = states[(states.case == case) & (states.step == step)]
+                # Horner evaluation determines the drift sign even past an earlier root.
+                delta_risk = rate*(group.c1 + rate*(group.c2 + rate*(group.c3 + rate*group.c4)))
+                rows.append(dict(case=case, step=step, matrix_rate=rate,
+                                 roles=",".join(k for k, v in roles.items() if v == rate),
+                                 n_available=len(group), n_planned=REPLICATES,
+                                 n_conditional_descent=int((delta_risk < 0).sum()),
+                                 median_drift=delta_risk.median(), min_drift=delta_risk.min(),
+                                 max_drift=delta_risk.max()))
+    return pd.DataFrame(rows)
+
+
 def run(empirical, prior, output):
     paths = pd.read_csv(empirical/"trajectories.csv.gz", converters={
         "lr": float, "population_risk": float, "bias_mismatch": float})
@@ -146,6 +164,8 @@ def run(empirical, prior, output):
     states = pd.DataFrame(records)
     states.to_csv(output/"states.csv", index=False)
     pd.DataFrame(missing, columns=["case","replicate","step","status"]).to_csv(output/"missing.csv", index=False)
+    selections = json.loads((empirical/"frozen_screen.json").read_text())
+    frozen_rate_drifts(states, selections).to_csv(output/"drift_at_frozen_rates.csv", index=False)
     plot(states, output)
 
 
