@@ -414,6 +414,7 @@ New solver/storage/risk settings participate in condition IDs. Existing JSON
 files remain valid; their IDs are recomputed under the expanded schema, while
 the random-seed convention stays unchanged. Benchmarks are machine-specific;
 read [the full tables](docs/BENCHMARK_TABLES.md) before extrapolating to a new study.
+
 ## Final project integration and demo
 
 The checked scenario is `alpha + beta = 0.7`, beta values `[0.1, 0.35, 0.6]`,
@@ -443,4 +444,5 @@ results, remaining limitations and a demo rehearsal guide.
 [The consolidation plan](docs/INTEGRATION_PLAN.md) explains PRs #1–#4 and proposes
 one reviewed change against main; no merges have been performed in this stage.
 `requirements-demo.txt` is an optional exact package snapshot for the Python 3.13
-demo environment; the existing flexible CLI/UI requirements remain available.
+demo environment. A clean installation of it passed all 228 tests on macOS;
+the existing flexible CLI/UI requirements remain available.

@@ -70,6 +70,8 @@ the earlier PRs would then need explicit superseded-state cleanup.
 
 - Starting integrated branch: 217 tests passed. Current full suite: 228 tests
   passed, including Streamlit AppTest and all original cases.
+- A fresh Python 3.13 environment installed the pinned demo dependencies and
+  also passed all 228 tests and `pip check` on the same macOS machine.
 - Requested d=256, r=128, rs=32, T=80 experiment completed in both storage modes
   through both the runner and the real Streamlit script.
 - Floors agree independently; retained/streaming saved risks, biases and work

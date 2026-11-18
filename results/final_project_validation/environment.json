@@ -213,5 +213,20 @@
   "final_suite": "228 passed in 32.66s",
   "pip_check": "No broken requirements found",
   "timing_note": "3 fresh child processes per mode; each experiment has 3 conditions x 3 paired seeded replicates",
-  "ui_note": "AppTest runs both full-size modes using the real backend; no manual browser study yet"
+  "ui_note": "AppTest runs both full-size modes using the real backend; no manual browser study yet",
+  "clean_install_check": {
+    "requirements": "requirements-demo.txt",
+    "isolated_environment": true,
+    "platform": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+    "python": "3.13.15 (main, Aug  5 2026, 12:25:43) [Clang 21.0.0 (clang-2100.1.1.101)]",
+    "full_suite": "228 passed in 53.51s",
+    "pip_check": "No broken requirements found",
+    "source_commit": "59ebcf13a6f4f27a338631d89a3579ca65c7ab5f",
+    "note": "Fresh install on the same machine; no cross-platform claim. Application/backend code unchanged since validation_source_commit."
+  },
+  "server_smoke_check": {
+    "command": "make ui UI_PORT=8504",
+    "health_endpoint": "/_stcore/health",
+    "response": "ok"
+  }
 }

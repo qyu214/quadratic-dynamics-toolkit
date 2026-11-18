@@ -34,6 +34,8 @@ tolerances, axes and risk-minus-floor view, plus figure/diagnostic downloads and
 ZIP preparation, caused no additional simulations. Both UI bundles matched
 their corresponding backend runs. AppTest exercises the real application script;
 it does not replace a manual browser rehearsal on the presentation laptop.
+The updated local Streamlit server also started successfully and returned `ok`
+from its health endpoint.
 
 ## Requested experiment
 
@@ -161,6 +163,10 @@ snapshot is in [environment.json](../results/final_project_validation/environmen
 `pip check` found no broken requirements. The optional
 [`requirements-demo.txt`](../requirements-demo.txt) records exact installed
 versions; normal CLI/UI requirement files are unchanged.
+Installing that snapshot in a new, isolated Python 3.13 environment succeeded.
+The complete suite in that fresh environment passed **228 tests in 53.51 s**,
+and its `pip check` also found no broken requirements. This verifies a clean
+installation on the same macOS machine, not portability to every platform.
 
 ```bash
 python3.13 -m venv .venv
