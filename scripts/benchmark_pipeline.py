@@ -61,6 +61,7 @@ def main():
     parser.add_argument('--worker'); parser.add_argument('--repeats',type=int,default=3)
     parser.add_argument('--output',default='results/performance/numerics/pipeline.jsonl')
     args=parser.parse_args()
+    if args.repeats < 1: parser.error('repeats must be positive')
     if args.worker:
         print(json.dumps(worker(json.loads(args.worker)))); return
     path=Path(args.output)

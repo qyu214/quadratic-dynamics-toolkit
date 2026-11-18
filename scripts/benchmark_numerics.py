@@ -226,6 +226,8 @@ def main():
     parser.add_argument('--repeats', type=int, default=3)
     parser.add_argument('--output', default='results/performance/numerics/baseline.jsonl')
     args = parser.parse_args()
+    if args.repeats < 1 or any(d < 4 for d in args.dimensions):
+        parser.error('repeats must be positive and dimensions must be >= 4')
     if args.worker:
         case=json.loads(args.worker)
         result=worker(case)

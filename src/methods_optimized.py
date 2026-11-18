@@ -138,5 +138,5 @@ def solve_paper_population_gf_optimized(
 
     stats.update(nfev=int(sol.nfev), njev=int(sol.njev), nlu=int(sol.nlu))
     stats["runtime_seconds"] = perf_counter() - start
-    result = (times, risks, mismatch)
+    result = (sol.t if state_storage == "retained" else times.copy(), risks, mismatch)
     return (*result, stats) if return_diagnostics else result
