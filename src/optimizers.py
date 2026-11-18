@@ -88,8 +88,16 @@ def _reference_kernel():
 def polar_direction(matrix):
     """Canonical partial isometry on float64 numerical support."""
     matrix = _matrix(matrix)
+    peak = np.max(np.abs(matrix))
+    if peak == 0.0:
+        return np.zeros_like(matrix)
+    limits = np.finfo(np.float64)
+    # The polar factor and relative rank cutoff are invariant to positive scale.
+    # Extreme matrices can have an unrepresentable singular value or rank cutoff.
+    if peak > np.sqrt(limits.max) or peak < np.sqrt(limits.tiny):
+        matrix = matrix / peak
     left, singular, right_t = np.linalg.svd(matrix, full_matrices=False)
-    cutoff = (max(matrix.shape) * np.finfo(np.float64).eps) * singular[0]
+    cutoff = (max(matrix.shape) * limits.eps) * singular[0]
     keep = singular > cutoff
     return left[:, keep] @ right_t[keep, :]
 

@@ -30,7 +30,7 @@ MODEL_DEFAULTS = dict(d=16, r=None, rs=4, alpha=.35, beta=.35, seed=20261118,
                       risk_evaluator="auto", replicates=3)
 DEFAULTS = dict(study_id="optimizer_experiment", protocol="steps", budget=64,
                 save_every=4, data_seed=90210, noise_std=0.)
-METRICS = ("population_risk", "gap_to_floor", "bias_mismatch", "elapsed_seconds")
+METRICS = ("population_risk", "gap_to_floor", "bias", "bias_mismatch", "elapsed_seconds")
 OBS_FIELDS = ["label", "algorithm", "replicate", "rank_floor", "step", "samples", *METRICS]
 
 
@@ -126,7 +126,7 @@ def _trajectory(cfg, model, entry, rep, lam, teacher, floor):
             last_finite = step
             last_point = dict(**identity, step=step, samples=step*batch,
                               population_risk=risk, gap_to_floor=risk-floor,
-                              bias_mismatch=bias, elapsed_seconds=perf_counter()-started)
+                              bias=b, bias_mismatch=bias, elapsed_seconds=perf_counter()-started)
             if step == steps or step % cfg["save_every"] == 0:
                 records.append(last_point)
         except (FloatingPointError, OverflowError, np.linalg.LinAlgError) as exc:
@@ -145,18 +145,27 @@ def _trajectory(cfg, model, entry, rep, lam, teacher, floor):
     return records, run
 
 
-def _interval(values, n):
+def _statistics(values, n):
     """Complete-cohort t interval. Scale before squaring finite extreme values."""
     if len(values) != n:
-        return np.nan, np.nan, np.nan
+        return np.nan, np.nan, np.nan, np.nan
     arr = np.asarray(values, dtype=float)
-    scale = max(float(np.max(np.abs(arr))), 1.)
+    magnitude = float(np.max(np.abs(arr)))
+    if magnitude == 0.:
+        return (0., 0., 0., 0.) if n > 1 else (0., np.nan, np.nan, np.nan)
+    # Keep ordinary inputs in their original units. Rescale very small inputs
+    # before squaring residuals, and large inputs before accumulating variances.
+    scale = magnitude if magnitude < np.sqrt(np.finfo(float).tiny) else max(magnitude, 1.)
     scaled = arr / scale
     center = np.mean(scaled)
     if n < 2:
-        return center*scale, np.nan, np.nan
-    half = student_t.ppf(.975, n-1)*np.std(scaled, ddof=1)/np.sqrt(n)
-    return center*scale, (center-half)*scale, (center+half)*scale
+        return center*scale, np.nan, np.nan, np.nan
+    sd = np.std(scaled, ddof=1)
+    half = student_t.ppf(.975, n-1)*sd/np.sqrt(n)
+    with np.errstate(over="ignore"):
+        bounds = np.array([center-half, center+half]) * scale
+    bounds[~np.isfinite(bounds)] = np.nan
+    return center*scale, bounds[0], bounds[1], sd*scale
 
 
 def _summaries(raw, config):
@@ -173,14 +182,14 @@ def _summaries(raw, config):
             at = groups.get(step, paths.iloc[:0])
             row = dict(label=label, step=step, samples=step*batch, n_available=len(at), n_planned=reps)
             for metric in METRICS:
-                row.update(zip((metric+s for s in ("_mean", "_low", "_high")), _interval(at[metric], reps)))
+                row.update(zip((metric+s for s in ("_mean", "_low", "_high", "_sd")), _statistics(at[metric], reps)))
             summary.append(row)
         endpoints[label] = paths[paths.step == last].set_index("replicate")
-    pair_fields = ["label", "baseline", "metric", "n_available", "n_planned", "mean", "low", "high"]
+    pair_fields = ["label", "baseline", "metric", "n_available", "n_planned", "mean", "low", "high", "sd"]
     for baseline, label in combinations(endpoints, 2):
         for metric in METRICS:
             differences = (endpoints[label][metric] - endpoints[baseline][metric]).dropna()
-            paired.append((label, baseline, metric, len(differences), reps, *_interval(differences, reps)))
+            paired.append((label, baseline, metric, len(differences), reps, *_statistics(differences, reps)))
     return pd.DataFrame(summary), pd.DataFrame(paired, columns=pair_fields)
 
 
@@ -202,7 +211,7 @@ def run_experiment(spec, output=None):
                 blas_environment={k: os.getenv(k) for k in ("OPENBLAS_NUM_THREADS", "VECLIB_MAXIMUM_THREADS",
                                                             "OMP_NUM_THREADS", "MKL_NUM_THREADS")},
                 clock="wall seconds from initial observation through sampling, updates and exact risk evaluation",
-                uncertainty="pointwise 95% Student t across independent replicates; paired contrasts at planned endpoints",
+                uncertainty="pointwise 95% Student t across independent replicates; paired contrasts at planned endpoints; unrepresentable interval limits left blank",
                 explosion="peak exact population risk across every update > 10*max(1,initial risk)")
     output.mkdir(parents=True, exist_ok=False)
     _save_json(output/"metadata.json", meta)

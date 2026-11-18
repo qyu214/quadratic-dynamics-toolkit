@@ -79,3 +79,12 @@ def test_invalid_budget_label_model(tmp_path):
         with pytest.raises(ValueError):
             run_experiment({**demo(), **change}, tmp_path/"invalid")
     assert not (tmp_path/"invalid").exists()
+
+
+def test_interval_scaling_for_extreme_finite_paths():
+    from src.optimizer_experiments import _statistics
+    tiny = _statistics([1e-250, 3e-250], 2)
+    ordinary = np.array(_statistics([1., 3.], 2))*1e-250
+    np.testing.assert_allclose(tiny, ordinary, rtol=2e-15, atol=0)
+    mean, low, high, sd = _statistics([0., 1e308], 2)
+    assert mean == 5e307 and np.isnan(low) and np.isnan(high)

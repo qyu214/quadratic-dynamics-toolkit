@@ -31,6 +31,21 @@ def test_polar_rank_cutoff_zero_and_nullspace():
         np.testing.assert_array_equal(ns_direction(np.zeros(shape)), np.zeros(shape))
 
 
+@pytest.mark.parametrize("magnitude", [np.nextafter(0., 1.), 1e-280, 1e308])
+def test_polar_extreme_finite_rank_one(magnitude):
+    # The singular value is 2*magnitude, which may exceed float64.
+    H = np.full((2, 2), magnitude)
+    np.testing.assert_allclose(polar_direction(H), np.full((2, 2), .5), rtol=1e-14)
+
+
+def test_torch_bf16_reports_unrepresentable_input():
+    torch = pytest.importorskip("torch")
+    if torch.__version__.split("+", 1)[0] != "2.10.0":
+        pytest.skip("oracle requires torch==2.10.0")
+    with pytest.raises(FloatingPointError, match="BF16"):
+        ns_direction(np.full((2, 2), 1e308), precision="torch_bf16")
+
+
 @pytest.mark.parametrize("shape", [(2, 5), (5, 2), (3, 3)])
 @pytest.mark.parametrize("magnitude", [2e-10, 1., 1e250])
 @pytest.mark.parametrize("steps", [1, 5])
