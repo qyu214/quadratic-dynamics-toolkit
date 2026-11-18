@@ -212,7 +212,7 @@ def run_sgd_experiment(spec, output=None):
             fig.axes[0].set(xlabel="GF time / SGD effective time t = k h", title="Experimental mini-batch SGD vs population GF")
             for line in fig.axes[0].lines:
                 if line.get_label() == "GF":
-                    line.set(color="black", linestyle="--", linewidth=2.2, zorder=5)
+                    line.set(color="black", linestyle="-.", linewidth=2.2, zorder=5)
             fig.axes[0].legend(title="Condition", fontsize=9)
             fig.supxlabel("Shading: pointwise 95% t intervals across initialization and batch/noise streams · dashed: rank floors", fontsize=8)
             for suffix in ("png", "pdf"):
