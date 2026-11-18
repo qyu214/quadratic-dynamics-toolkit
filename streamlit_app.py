@@ -214,6 +214,11 @@ def show_results(experiment):
 
 
 def main():
+    workspace = st.sidebar.selectbox("Workspace", ["Population gradient flow", "Optimizer Explorer"], key="workspace")
+    if workspace == "Optimizer Explorer":
+        from src.optimizer_ui import explorer
+        explorer()
+        return
     st.title("Quadratic Dynamics")
     st.caption("Explore population gradient flow · Commuting teacher–covariance models")
     mode = st.radio("Experiment mode", ["Single simulation", "Single-parameter sweep", "Custom comparison", "Constrained sweep"],
