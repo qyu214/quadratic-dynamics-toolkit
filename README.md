@@ -61,6 +61,8 @@ Set `estimator="oracle_raw"` for the control that holds the population trace fix
 
 ## Experimental Optimizer Explorer
 
+For the exact-centered online SGD stability study, the [mechanism report](docs/CENTERED_DRIFT_MECHANISMS.md) links the one-step derivation, spectral counterexamples, paired GF/SGD trajectories and reproduction commands. Its conditional boundary is a property of the current weights. The pilot measures finite-budget progress separately.
+
 The Streamlit workspace compares SGD, momentum SGD with optional Nesterov, exact-polar Muon and polynomial Muon. Each optimizer supports Trainable Bias, Exact Centering and the advanced Oracle Recentered diagnostic. The new study compares these choices with matched weights and fresh samples. The original optimizer pilot covers dimensions 16, 32 and 64. [Centering study and figures](docs/OPTIMIZER_CENTERING_RESULTS.md) · [Original optimizer pilot](docs/OPTIMIZER_PILOT.md) · [Optimizer conventions](docs/OPTIMIZER_DESIGN.md)
 
 ```bash
