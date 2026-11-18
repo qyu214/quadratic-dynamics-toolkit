@@ -13,6 +13,7 @@ import numpy as np
 import pandas as pd
 from matplotlib.backends.backend_agg import FigureCanvasAgg
 from matplotlib.figure import Figure
+from matplotlib.ticker import NullFormatter
 
 from src.dgps import make_diagonal_spectrum
 from src.experiment_config import SimulationConfig
@@ -176,6 +177,9 @@ def figures(output, learning, euler, batches, stability):
         ax.plot(euler.learning_rate, euler[f"mean_{metric}_rmse"], "s--", label="Population Euler (3 replicates)")
         ax.set(xscale="log", yscale="log", xlabel="GF time increment h",
                ylabel=f"Mean trajectory {metric} RMSE vs tight GF")
+        ticks = sorted(learning.learning_rate)
+        ax.set_xticks(ticks, [f"{h:g}" for h in ticks])
+        ax.xaxis.set_minor_formatter(NullFormatter())
         ax.grid(alpha=.2)
         ax.legend(fontsize=8)
     fig.suptitle("Learning-rate check · d=16, r=8, rs=4, T=1\nError bars: one Monte Carlo standard error; no fitted scaling law")
@@ -204,7 +208,8 @@ def figures(output, learning, euler, batches, stability):
     ax.set_yticks(range(len(matrix.index)), [str(v) for v in matrix.index])
     for row in range(len(matrix)):
         for col in range(len(matrix.columns)):
-            ax.text(col, row, f"{matrix.iloc[row,col]}/4", ha="center", va="center")
+            ax.text(col, row, f"{matrix.iloc[row,col]}/4", ha="center", va="center",
+                    color="white" if matrix.iloc[row,col] >= 3 else "black")
     ax.set(xlabel="GF time increment h", ylabel="Batch size", title="Detected nonfinite runs · d=16, T=2, no noise\nFinite does not imply accurate or stable for longer times")
     save_figure(fig, output, "stability_failures")
 

@@ -364,9 +364,10 @@ rank-deficient normalization and attainable floors, dense/optimized agreement,
 Project 3 runner equivalence, reproducibility, grouping, output artifacts, and replay.
 See [docs/PHASE1_REPORT.md](docs/PHASE1_REPORT.md) for measured validation results.
 
-The integrated toolkit supports the local Streamlit UI. Noncommuting models,
-online SGD, notebooks, and automatic scaling-law verification remain outside
-scope. It keeps the RK45 default and
+The validated GF workflow supports the local Streamlit UI. This experimental
+branch adds a separate mini-batch SGD CLI described below. Noncommuting models,
+notebooks, and automatic scaling-law verification remain outside scope.
+The GF workflow keeps the RK45 default and
 existing low-rank optimization. Optional streaming limits weight-output storage;
 raw risk/bias trajectories and summaries still stay in memory. Checkpoint/resume
 and large-scale orchestration are future work.
@@ -446,3 +447,69 @@ one reviewed change against main; no merges have been performed in this stage.
 `requirements-demo.txt` is an optional exact package snapshot for the Python 3.13
 demo environment. A clean installation of it passed all 228 tests on macOS;
 the existing flexible CLI/UI requirements remain available.
+
+## Optional experimental mini-batch SGD
+
+Use `feature/experimental-minibatch-sgd` in a separate checkout/worktree. It is
+based on `feature/final-project-validation` (PR #5); the validated branch and its
+Streamlit application are unchanged. This is a small-system research extension,
+checked at d=16, 32 and 64, not a reproduction of the paper's large SGD runs.
+It needs no new dependencies beyond the existing requirements.
+
+```bash
+make demo-sgd
+python -m src.sgd_experiments --config configs/sgd_demo.json --preview
+python -m src.sgd_experiments --config configs/sgd_demo.json --output results/sgd/my-run
+make validate-sgd SGD_VALIDATION_DIR=results/my-sgd-validation
+```
+
+The demo compares GF and three SGD rates at d=16, r=12, rs=4, T=2 with three
+paired initializations. It saves overlaid linear/log-log PNG/PDF figures, raw
+trajectories, paired SGD-minus-GF errors, summaries, diagnostics and complete
+reproducibility metadata. Output directories must be new. `make demo-sgd` selects
+a timestamped directory under `results/sgd/`; this separate schema is not loaded
+by the GF UI's saved-run picker.
+
+Configuration has `study_id`, `model`, and an `sgd` array. `model` accepts the
+existing spectrum, rank, initialization, seed/replicate and GF solver settings.
+Times derive from SGD steps; do not specify the GF time-grid fields in `model`.
+For example:
+
+```json
+{
+  "study_id": "sgd_noise_comparison",
+  "model": {"d": 32, "r": 16, "rs": 8, "alpha": 0.35, "beta": 0.35,
+            "seed": 20261118, "replicates": 4},
+  "sgd": [
+    {"label": "No noise", "learning_rate": 0.001, "batch_size": 128,
+     "steps": 2000, "seed": 90210, "noise_std": 0, "save_every": 40},
+    {"label": "Noise std 0.5", "learning_rate": 0.001, "batch_size": 128,
+     "steps": 2000, "seed": 90210, "noise_std": 0.5, "save_every": 40}
+  ]
+}
+```
+
+`learning_rate=h` is a GF-time increment: the actual weight update multiplies
+the sample gradient by `h*rs`, and the bias update by `h/delta`. Thus step k is
+compared with GF at **t=k*h**. All conditions must share `steps*learning_rate`.
+The half-squared sample loss and these two rates are derived in
+[SGD_MODEL.md](docs/SGD_MODEL.md). Batch size affects sampling variance and sample
+cost; it does not add another factor to the time axis.
+
+`model.seed` selects the unchanged initialization stream; each SGD `seed` selects
+independent covariate/noise streams. `noise_std` is the standard deviation of
+fresh Gaussian observation noise. `population_risk` stays the exact noise-free
+excess risk, while `expected_noisy_loss` adds `noise_std**2/2`. GF is the common
+noise-free population-drift reference. Changing `save_every` preserves the SGD
+updates and RNG sequence; both endpoints are always saved.
+
+The initial experimental settings are h=0.001, batch size 128, 2000 steps and
+delta=0.05. They were finite in the small checks, not established as universally
+stable. Inspect both risk and bias, compare smaller h, and increase batch size
+when needed. The solver records nonfinite failures without clipping or retrying;
+a finite trajectory can still be inaccurate or exploding. Failed experiments
+retain configuration and failure metadata, but do not provide checkpoint/resume.
+
+[The SGD research report](docs/SGD_RESEARCH.md) contains the measured gradient,
+reproducibility, convergence, noise, dimension and stability results and their
+limitations. Validation results are saved in `results/sgd_validation/`.
