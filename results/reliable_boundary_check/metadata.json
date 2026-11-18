@@ -1,0 +1,21 @@
+{
+  "status": "complete",
+  "code": {
+    "commit": "27b48de03b2ec21a12a42508a19738598caef335",
+    "tracked_files_modified": false
+  },
+  "created": "2026-11-18T20:12:19.238503+00:00",
+  "python": "3.13.15",
+  "platform": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+  "numpy": "2.5.5",
+  "pandas": "3.1.1",
+  "scipy": "1.18.1",
+  "blas_environment": {
+    "OMP_NUM_THREADS": "1",
+    "MKL_NUM_THREADS": "1",
+    "OPENBLAS_NUM_THREADS": "1",
+    "VECLIB_MAXIMUM_THREADS": "1"
+  },
+  "trajectories": 96,
+  "elapsed_seconds": 0.7091240000008838
+}

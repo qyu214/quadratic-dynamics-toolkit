@@ -1,0 +1,40 @@
+{
+  "code": {
+    "commit": "27b48de03b2ec21a12a42508a19738598caef335",
+    "tracked_files_modified": false
+  },
+  "cases": [
+    [
+      "isotropic16",
+      16,
+      0.0
+    ],
+    [
+      "colored32",
+      32,
+      0.6
+    ],
+    [
+      "colored16_initial",
+      16,
+      0.6
+    ],
+    [
+      "isotropic32_initial",
+      32,
+      0.0
+    ]
+  ],
+  "checkpoints": [
+    0,
+    64,
+    256
+  ],
+  "replicates": 8,
+  "init_seed": 49101,
+  "data_seed": 49102,
+  "delta": 0.05,
+  "prior_rates_csv_sha256": "e3b57275f41056408a229284578a500dce48e3fd318cf9741d42453ed1a217d7",
+  "empirical_input": "results/reliable_rate_pilot",
+  "at_state": "before the next independent online sample"
+}

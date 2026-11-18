@@ -40,6 +40,10 @@ The bundle keeps the submission in `input_config.json` and pins Explorer default
 
 The [SGD pilot and figures](docs/LR_PILOT.md) compare dimension, covariance trace, batch size, sample budget and initialization. The [mathematical note](docs/LR_THEORY.md) derives the rate conversions and candidate scales. The [matched-time experiment](docs/LR_TRACKING.md) quantifies GF tracking error separately from fixed-budget terminal risk.
 
+### Reliable online SGD progress
+
+For the largest rate that still permits progress, see the [256-sample reliability study](docs/SGD_RELIABLE_PROGRESS.md). It separates the one-step conditional drift, the probability of completing training with sustained net improvement, and the rate minimizing terminal risk. The report includes every-step data, independent checks above the first candidate, exact Gaussian moment calculations and reproducible commands. [Conditional expected descent](docs/SGD_CONDITIONAL_DESCENT.md) · [Dimension-dependent sufficient condition](docs/SGD_SPECTRAL_DESCENT.md)
+
 ## Experimental Optimizer Explorer
 
 On `feature/optimizer-explorer`, the Streamlit workspace compares SGD, momentum SGD with optional Nesterov, exact-polar Muon and polynomial Muon. The scientific pilot covers dimensions 16, 32 and 64. For a first look at measured results, open the [pilot report with figures](docs/OPTIMIZER_PILOT.md). The [mathematical specification](docs/OPTIMIZER_DESIGN.md) gives the update equations and links to the two reference implementations.
