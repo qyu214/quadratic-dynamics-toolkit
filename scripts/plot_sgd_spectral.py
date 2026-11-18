@@ -89,7 +89,8 @@ def endpoints(study, table, output, protocol, metric):
             ax.set_xticks(ticks, [f"{v:g}" for v in ticks])
             ax.xaxis.set_minor_formatter(NullFormatter())
             ax.set(title=f"d={d}, β={beta:g}", xlabel="GF time increment h",
-                   ylabel="Endpoint gap above floor" if metric == "gap_to_floor" else "Paired SGD − GF risk")
+                   ylabel={"gap_to_floor": "Endpoint gap above floor", "risk_error": "Paired SGD − GF risk",
+                           "risk_rmse": "Per-run trajectory risk RMSE"}[metric])
             if metric == "risk_error":
                 ax.axhline(0, color="black", linewidth=.8)
             ax.grid(alpha=.2)
@@ -97,6 +98,8 @@ def endpoints(study, table, output, protocol, metric):
     horizon = f"T={study.spec['fixed_time']:g}" if protocol == "fixed_time" else f"N={study.spec['sample_budget']:,} samples"
     fig.suptitle(f"{'Fixed GF time' if protocol == 'fixed_time' else 'Fixed sample budget'} · {horizon} · α+β={study.constraint.c:g}")
     note = "Error bars: pointwise 95% t intervals across paired replicates."
+    if metric == "risk_rmse":
+        note += " RMS over saved observations including t=0."
     if metric == "gap_to_floor":
         note += " Dashed: GF drift guides at the corresponding time."
     if protocol == "fixed_budget":
@@ -156,11 +159,13 @@ def plot_study(study, output):
     figures.mkdir(exist_ok=True)
     summary = pd.read_csv(output/"summary.csv.gz")
     endpoint_table = pd.read_csv(output/"endpoint_summary.csv")
+    errors = pd.read_csv(output/"trajectory_error_summary.csv")
     for protocol in ("fixed_time", "fixed_budget"):
         for logarithmic in (False, True):
             curves(study, summary, figures, protocol, logarithmic)
         for metric in ("gap_to_floor", "risk_error"):
             endpoints(study, endpoint_table, figures, protocol, metric)
+        endpoints(study, errors, figures, protocol, "risk_rmse")
     stability_figures(study, pd.read_csv(output/"stability_probabilities.csv.gz"), figures)
     pilot = pd.read_csv(output/"pilot_summary.csv")
     actual = pd.read_csv(output/"runtime_actual_vs_pilot.csv")

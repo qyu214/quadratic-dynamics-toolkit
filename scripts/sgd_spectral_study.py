@@ -518,6 +518,7 @@ def read_frame(path):
 
 
 def summarize_study(study, output):
+    start = perf_counter()
     output = Path(output)
     for name in ("comparisons", "stability"):
         meta = json.loads((output / f"{name}_metadata.json").read_text())
@@ -556,6 +557,32 @@ def summarize_study(study, output):
         endpoints.append(row)
     endpoints = pd.DataFrame(endpoints)
     endpoints.to_csv(output / "endpoint_summary.csv", index=False)
+    # Trajectory errors are computed per independent replicate before averaging.
+    # Every protocol has a fixed observation grid, including its initial point.
+    trajectory_rows = []
+    for c in study.conditions:
+        cfg, scfg = SimulationConfig(**c["model"]), SGDConfig(**c["sgd"])
+        observed = raw[raw.condition_id == c["condition_id"]]
+        for rep, g in observed.groupby("replicate", sort=False):
+            if not np.array_equal(g.step.to_numpy(), scfg.saved_steps()):
+                continue  # Partial paths must not become full-horizon RMSEs.
+            trajectory_rows.append({**identity(cfg), "condition_id": c["condition_id"],
+                "protocol": c["protocol"], "learning_rate": scfg.learning_rate,
+                "batch_size": scfg.batch_size, "replicate": rep, "saved_points": len(g),
+                "risk_rmse": float(np.sqrt(np.mean(g.risk_error.to_numpy()**2))),
+                "bias_rmse": float(np.sqrt(np.mean(g.bias_error.to_numpy()**2)))})
+    error_columns = keys+["replicate", "saved_points", "risk_rmse", "bias_rmse"]
+    errors = pd.DataFrame(trajectory_rows, columns=error_columns)
+    errors.to_csv(output/"trajectory_errors.csv.gz", index=False)
+    error_summary = []
+    for row in endpoints[keys+["time", "samples"]].to_dict("records"):
+        g = errors[errors.condition_id == row["condition_id"]]
+        row.update(n_available=len(g), n_planned=n)
+        for metric in ("risk_rmse", "bias_rmse"):
+            row.update({f"{metric}_{key}": value for key, value in mean_interval(g[metric], n).items()
+                        if key not in ("n", "n_planned")})
+        error_summary.append(row)
+    pd.DataFrame(error_summary).to_csv(output/"trajectory_error_summary.csv", index=False)
     # Paired beta contrasts at equal axis/budget/rate/batch and initialization.
     contrasts = []
     beta_ref = study.constraint.beta_values[0]
@@ -609,6 +636,8 @@ def summarize_study(study, output):
     timings = timings.merge(pd.read_csv(output / "runtime_projection.csv"), on=["protocol", "d"], validate="one_to_one")
     timings.to_csv(output / "runtime_actual_vs_pilot.csv", index=False)
     _save_json(output / "analysis_metadata.json", dict(code=_code_version(), confidence_level=.95,
+               elapsed_seconds=perf_counter()-start, peak_rss_mib=rss_mib(),
+               trajectory_errors="Per-replicate RMS over each protocol's saved grid, including t=0; incomplete paths excluded and unconditional summaries suppressed",
                mean_intervals="pointwise Student-t; paired errors/contrasts use per-replicate differences",
                missingness="Unconditional mean/CI suppressed unless all planned replicates are available; mean_available retains conditional descriptive evidence",
                stability_intervals="Marginal Wilson 95% intervals, not simultaneous over categories or settings",

@@ -170,6 +170,12 @@ def test_full_small_study_pairing_axes_grouping_and_gap_uncertainty(small_study)
     assert endpoints[endpoints.protocol == "fixed_time"].time.eq(.016).all()
     assert endpoints[endpoints.protocol == "fixed_budget"].samples.eq(256).all()
     assert endpoints[endpoints.protocol == "fixed_budget"].time.nunique() > 1
+    errors = read_frame(output/"trajectory_errors.csv.gz")
+    first = errors.iloc[0]
+    trace = raw[(raw.condition_id == first.condition_id) & (raw.replicate == first.replicate)]
+    assert first.risk_rmse == np.sqrt(np.mean(trace.risk_error.to_numpy()**2))
+    error_summary = read_frame(output/"trajectory_error_summary.csv")
+    assert len(errors) == 48 and error_summary.n_available.eq(2).all()
     probabilities = read_frame(output/"stability_probabilities.csv.gz")
     keys = ["d", "beta", "learning_rate", "batch_size", "checkpoint", "explosion_factor"]
     np.testing.assert_allclose(probabilities.groupby(keys).probability.sum(), 1.)
@@ -201,6 +207,8 @@ def test_missing_final_replicate_is_not_replaced_by_its_last_observation(tmp_pat
     assert partial.n_available.eq(1).all()
     assert partial.population_risk_mean.isna().all() and partial.population_risk_ci95_high.isna().all()
     assert partial.population_risk_mean_available.notna().all()
+    errors = read_frame(tmp_path/"trajectory_error_summary.csv")
+    assert errors[(errors.batch_size == 32) & (errors.learning_rate == .002)].risk_rmse_mean.isna().all()
     contrasts = read_frame(tmp_path/"paired_beta_contrasts.csv")
     assert contrasts[(contrasts.batch_size == 32) & (contrasts.learning_rate == .002)]["mean"].isna().all()
 
