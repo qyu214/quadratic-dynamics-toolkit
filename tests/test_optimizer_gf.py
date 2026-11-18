@@ -9,7 +9,7 @@ from scipy.integrate import solve_ivp
 from src.centered_sgd import balanced_bias
 from src.methods import solve_paper_population_gf
 from src.model_centering import ModelCentering
-from src.optimizer_gf import plan_reference, solve_reference
+from src.optimizer_gf import PopulationGFError, plan_reference, solve_reference
 from src.optimizers import Optimizer, OptimizerConfig
 from src.risk import population_risk
 
@@ -144,8 +144,18 @@ def test_scalar_observation_and_rk45_work_limit():
     # A sufficiently short horizon finishes in precisely one accepted step.
     short = solve_reference(*args, [0., 1e-10], bias_speed=2., max_internal_steps=1, **NUMERICS)
     assert len(short["population_risk"]) == 2
-    with pytest.raises(RuntimeError, match="limit of 1 RK45 steps"):
-        solve_reference(*args, [0., 1.], bias_speed=2., max_internal_steps=1, **NUMERICS)
+    with pytest.raises(PopulationGFError, match="limit of 1 RK45 steps") as failed:
+        solve_reference(*args, [0., 1e-10, 1.], bias_speed=2., max_internal_steps=1, **NUMERICS)
+    assert failed.value.partial.keys() == short.keys()
+    for metric, expected in short.items():
+        assert_allclose(failed.value.partial[metric], expected, rtol=3e-14, atol=1e-15)
+
+
+def test_nonfinite_gf_observation_starts_with_empty_prefix():
+    with pytest.raises(PopulationGFError, match="Nonfinite") as failed:
+        solve_reference(np.array([[np.nan]]), None, np.ones(1), np.ones(1), [0., 1.],
+                        bias_speed=None, **NUMERICS)
+    assert all(len(values) == 0 for values in failed.value.partial.values())
 
 
 def test_unrepresentable_sgd_clock_rejected():

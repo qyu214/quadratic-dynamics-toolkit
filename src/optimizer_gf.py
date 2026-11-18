@@ -7,6 +7,14 @@ from .methods_optimized import low_rank_field
 from .risk import population_risk, teacher_diagonal
 
 
+class PopulationGFError(RuntimeError):
+    """Numerical integration failure with all completed scalar observations."""
+
+    def __init__(self, message, partial):
+        super().__init__(message)
+        self.partial = partial
+
+
 def plan_reference(entry, rs, saved_steps, options):
     """Return the clock, saved GF times and joint bias speed (None for W-only).
 
@@ -86,10 +94,13 @@ def solve_reference(W0, b0, lam, teacher, times, *, bias_speed, evaluator, rtol,
             result[key][i] = value
 
     state0 = np.r_[W0.ravel(), b0] if joint else W0.ravel()
-    observe(0, state0)
-    if len(times) > 1:
+    i = 0
+    try:
+        observe(i, state0)
+        i += 1
+        if i == len(times):
+            return result
         solver = RK45(rhs, 0., state0, times[-1], rtol=rtol, atol=atol)
-        i = 1
         accepted = 0
         while solver.status == "running":
             if accepted >= max_internal_steps:
@@ -101,7 +112,9 @@ def solve_reference(W0, b0, lam, teacher, times, *, bias_speed, evaluator, rtol,
             stop = int(np.searchsorted(times, solver.t, side="right"))
             if i < stop:
                 interpolate = solver.dense_output()
-                for j in range(i, stop):
-                    observe(j, interpolate(times[j]))
-                i = stop
+                while i < stop:
+                    observe(i, interpolate(times[i]))
+                    i += 1
+    except (FloatingPointError, OverflowError, RuntimeError, ValueError, np.linalg.LinAlgError) as exc:
+        raise PopulationGFError(str(exc), {key: series[:i].copy() for key, series in result.items()}) from exc
     return result
