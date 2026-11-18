@@ -1,0 +1,20 @@
+# Paired centering comparisons in the Optimizer Explorer
+
+At width $m$, let $G=WW^\top/m$, $v=\operatorname{tr}(\Sigma G)$ and $F=\|\Sigma^{1/2}(G-H)\Sigma^{1/2}\|_F^2$ for the existing normalized Gaussian teacher $H$. The trainable model predicts $x^\top Gx-b$ and has risk $R=F+(b-v)^2/2$. Both structurally centered models predict $x^\top Gx-v$ and have risk $F$. All three use the same labels and half-squared sample loss. For residual $q$ in the model being trained:
+
+| Model strategy | Sample weight estimator | Scalar behavior |
+|---|---|---|
+| Trainable Bias | $(2/m)q\,xx^\top W$ | Existing scalar SGD or Adam on gradient $-q$. Initialize normally, at zero, or at $v(W_0)$. |
+| Exact Centering | $(2/m)q(xx^\top-\Sigma)W$ | No scalar parameter. The trace is differentiated. |
+| Oracle Recentered | $(2/m)q\,xx^\top W$ | No scalar parameter. The trace is recomputed at each state and held fixed in the weight derivative. |
+
+The centered residual has conditional mean zero. Consequently both structurally centered weight estimators have expectation $\nabla F$ at a fixed $W$. For the joint model the corresponding expectation is $\nabla F-(2/m)(b-v)\Sigma W$. These statements concern the gradients supplied to the optimizer. A momentum buffer or a nonlinear polar or polynomial transform changes the update direction. Sharing the gradient strategy and matrix update implementation preserves each optimizer's convention. The zero signed mismatch under structural centering is an identity. A trainable bias initialized at $v(W_0)$ is free to depart from it after one sample. [Gradient and GF derivations](CENTERED_SGD_MATH.md) · [Optimizer conventions](OPTIMIZER_DESIGN.md)
+
+## Fixed experiment before inspecting outcomes
+
+Both stages use $d=16$, $r=8$, $m=4$, unit isotropic covariance, $\alpha=0.7$, zero label noise, batch size one, and 128 fresh samples per path. Match the raw initial $W$ and Gaussian data/noise streams by replicate across all conditions. A condition includes the optimizer, its settings, model strategy and scalar initialization where applicable. The four comparisons are trainable with random initialization, trainable with balanced initialization, exact centering, and oracle recentering.
+
+1. **SGD checkpoint.** Use raw rates 0.016 and 0.032, original scalar step $20\eta$, four paired replicates, and the earlier centered pilot's seed roots 67101/67102. Save every observation. The random-bias, exact and oracle paths must reproduce the earlier independent implementation through the last available step. Verify matched weights, sample streams, risk decomposition, and the zero initial error for the balanced trainable baseline before launching the four-optimizer comparison.
+2. **Four optimizers.** Use eight independent replicate IDs with fresh seed roots 69101/69102. SGD matrix rates are 0.008, 0.016 and 0.032. Momentum SGD rates are 0.001, 0.004 and 0.016. Both exact-polar and polynomial Muon rates are 0.008, 0.032 and 0.128. Keep all trainable scalar steps fixed at 0.02 with plain scalar SGD to isolate the matrix-rate axis. Momentum is 0.9 with Nesterov, both Muons use the original shape multiplier, the polynomial uses five steps in float64, and there is no weight decay. Save curves every eight updates and inspect numerical stability after every update. The 384 paths form a bounded comparison at one model and horizon. There is no rate tuning or selection of a winning optimizer.
+
+Use exact risks computed at the current weights. Record the feature component directly to preserve its accuracy when the learned bias error is large. Retain completed excursions and finite prefixes of failures. A finite excursion is defined by the Explorer's existing total-risk cutoff $10\max(1,R_0)$, so its absolute cutoff can differ between random and balanced initializations. Include all planned replicates in stability counts, and require complete cohorts for moment estimates. Plotting choices and reopening a run operate solely on its saved bundle. Paired endpoint intervals compare the same seeds and are pointwise, with no multiplicity correction.
