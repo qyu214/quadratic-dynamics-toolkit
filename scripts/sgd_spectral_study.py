@@ -362,8 +362,8 @@ def run_comparisons(study, output):
                                       "gap_to_floor": gf_risk[j]-model["rank_floor"], "bias_mismatch": gf_bias[j],
                                       "initial_state_sha256": state_hash})
                     if rep == 0:
-                        _, tight_risk, tight_bias, _ = gf_solve(cfg, W, b, lam, B, times, method="DOP853", rtol=1e-11, atol=1e-13)
-                        _, rk_risk, rk_bias, _ = gf_solve(cfg, W, b, lam, B, times, method="RK45", rtol=1e-11, atol=1e-13)
+                        _, tight_risk, tight_bias, _ = gf_solve(cfg, W, b, lam, B, times, method="DOP853", rtol=1e-13, atol=1e-15)
+                        _, rk_risk, rk_bias, _ = gf_solve(cfg, W, b, lam, B, times, method="RK45", rtol=1e-13, atol=1e-15)
                         checks.append({**model, "replicate": rep,
                                        "default_vs_tight_risk": float(np.max(np.abs(gf_risk-tight_risk))),
                                        "default_vs_tight_bias": float(np.max(np.abs(gf_bias-tight_bias))),
@@ -426,7 +426,8 @@ def run_comparisons(study, output):
         pd.DataFrame(gf_diagnostics).to_csv(output / "gf_diagnostics.csv", index=False)
         pd.DataFrame(checks).to_csv(output / "reference_checks.csv", index=False)
         metadata.update(status="complete", completed_runs=n_completed, nonfinite_runs=n_failed,
-                        gf_runs=len(gf_diagnostics), max_dense_risk_difference=max_dense_risk_error,
+                        gf_runs=len(gf_diagnostics), reference_rtol=1e-13, reference_atol=1e-15,
+                        max_dense_risk_difference=max_dense_risk_error,
                         max_dense_bias_difference=max_dense_bias_error, reference_scope="replicate 0 at each d/beta; tight RK45 and DOP853 vs default GF")
     except Exception as exc:
         metadata.update(status="failed", error=f"{type(exc).__name__}: {exc}")

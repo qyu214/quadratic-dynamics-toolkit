@@ -43,6 +43,20 @@ def test_initializations_match_across_beta_without_changing_seed_convention():
         states[cfg.d] = W, b, seed
 
 
+def test_d32_reference_check_on_actual_study_time_grid(tmp_path):
+    # The long union grid exposed a tight-solver bias discrepancy missed by d=4.
+    settings = spec()
+    settings["models"] = [settings["models"][0]]
+    settings["constraint"]["beta_values"] = [.1]
+    settings["replicates"] = 2
+    run_comparisons(Study(settings), tmp_path)
+    checks = read_frame(tmp_path/"reference_checks.csv")
+    assert checks.tight_cross_method_risk.max() < 1e-10
+    assert checks.tight_cross_method_bias.max() < 1e-9
+    metadata = json.loads((tmp_path/"comparisons_metadata.json").read_text())
+    assert metadata["completed_runs"] == 36 and metadata["nonfinite_runs"] == 0
+
+
 def test_observer_does_not_change_rng_updates_or_exact_risk():
     cfg = Study(spec()).models[0]
     W, b, _ = initial_state(cfg, 0)
