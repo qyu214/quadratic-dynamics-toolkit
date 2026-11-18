@@ -11,6 +11,12 @@ def make_diagonal_model(d: int, beta: float, teacher_exponent: float, teacher_ra
     The noise-free teacher is y=x.T@B@x-tr(Sigma@B).
     Parameters are separate so alpha may change with beta (alpha+beta=0.7).
     """
+    lam, diagonal = make_diagonal_spectrum(d, beta, teacher_exponent, teacher_rank)
+    return lam, np.diag(diagonal)
+
+
+def make_diagonal_spectrum(d: int, beta: float, teacher_exponent: float, teacher_rank=None):
+    """The same normalized model as make_diagonal_model, in O(d) storage."""
     if d < 1 or beta < 0 or teacher_exponent < 0:
         raise ValueError('d must be positive and exponents nonnegative')
     r = d if teacher_rank is None else int(teacher_rank)
@@ -21,8 +27,7 @@ def make_diagonal_model(d: int, beta: float, teacher_exponent: float, teacher_ra
     signal = np.zeros(d)
     signal[:r] = i[:r] ** (-float(teacher_exponent))
     Zr = np.linalg.norm(lam * signal)
-    B = np.diag(signal / Zr)
-    return lam, B
+    return lam, signal / Zr
 
 
 def sample_covariates(rng: np.random.Generator, n: int, lam: np.ndarray):

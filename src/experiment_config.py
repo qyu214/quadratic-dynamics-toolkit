@@ -6,6 +6,8 @@ import re
 
 import numpy as np
 
+from .methods_optimized import validate_numerical_options
+
 
 def positive_integer(name, value, minimum=1):
     if isinstance(value, bool) or not isinstance(value, int) or value < minimum:
@@ -42,10 +44,14 @@ class SimulationConfig:
     atol: float = 1e-10
     max_step: float | None = None
     first_step: float | None = None
+    method: str = "RK45"
+    risk_evaluator: str = "auto"
+    state_storage: str = "retained"
 
     def __post_init__(self):
         for name in ("d", "rs", "replicates"):
             positive_integer(name, getattr(self, name))
+        validate_numerical_options(self.method, self.risk_evaluator, self.d, self.rs, self.state_storage)
         positive_integer("seed", self.seed, minimum=0)
         positive_integer("n_time_points", self.n_time_points, minimum=2)
         if self.r is None:
