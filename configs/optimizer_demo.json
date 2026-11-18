@@ -1,0 +1,11 @@
+{
+  "study_id": "optimizer_demo",
+  "model": {"alpha": 0.35, "beta": 0.35, "d": 16, "r": 8, "rs": 4, "replicates": 4, "seed": 20261118},
+  "protocol": "samples", "budget": 2048, "save_every": 4, "data_seed": 90210, "noise_std": 0,
+  "optimizers": [
+    {"label": "SGD", "algorithm": "sgd", "lr": 0.04, "batch_size": 32, "bias_lr": 0.02},
+    {"label": "Momentum SGD", "algorithm": "momentum", "lr": 0.01, "momentum": 0.9, "nesterov": true, "batch_size": 32, "bias_lr": 0.02},
+    {"label": "Exact polar", "algorithm": "polar", "lr": 0.02, "batch_size": 32, "bias_lr": 0.02},
+    {"label": "Polynomial Muon", "algorithm": "muon", "lr": 0.02, "batch_size": 32, "bias_lr": 0.02}
+  ]
+}

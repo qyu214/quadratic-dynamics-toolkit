@@ -1,0 +1,26 @@
+{
+  "schema": "optimizer-explorer-v1",
+  "status": "complete",
+  "created": "20261118T184457.737431Z",
+  "rank_floor": 0.10791786395133939,
+  "code": {
+    "commit": "1a3cac7b98074b5960aef35a115f30b43cc90478",
+    "tracked_files_modified": false
+  },
+  "python": "3.13.15",
+  "platform": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+  "numpy": "2.5.5",
+  "scipy": "1.18.1",
+  "pandas": "3.1.1",
+  "torch": "2.10.0",
+  "blas_environment": {
+    "OPENBLAS_NUM_THREADS": "1",
+    "VECLIB_MAXIMUM_THREADS": "1",
+    "OMP_NUM_THREADS": "1",
+    "MKL_NUM_THREADS": "1"
+  },
+  "clock": "wall seconds from initial observation through sampling, updates and exact risk evaluation",
+  "uncertainty": "pointwise 95% Student t across independent replicates; paired contrasts at planned endpoints",
+  "explosion": "peak exact population risk across every update > 10*max(1,initial risk)",
+  "runs": 32
+}

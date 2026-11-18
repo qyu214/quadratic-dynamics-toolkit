@@ -1,0 +1,58 @@
+{
+  "dimensions": [
+    16,
+    32,
+    64
+  ],
+  "betas": [
+    0.1,
+    0.35,
+    0.6
+  ],
+  "alpha_plus_beta": 0.7,
+  "rates": {
+    "sgd": [
+      0.032,
+      0.128,
+      0.512
+    ],
+    "momentum": [
+      0.004,
+      0.016,
+      0.064
+    ],
+    "polar": [
+      0.008,
+      0.032,
+      0.128
+    ],
+    "muon": [
+      0.008,
+      0.032,
+      0.128
+    ]
+  },
+  "seed_pairs": {
+    "timing": [
+      34011,
+      44011
+    ],
+    "tuning": [
+      34012,
+      44012
+    ],
+    "evaluation": [
+      34013,
+      44013
+    ]
+  },
+  "timing_replicates": 3,
+  "tuning_replicates": 4,
+  "evaluation_replicates": 8,
+  "common_steps": 64,
+  "common_batch": 32,
+  "extra_sample_budget": 2048,
+  "extra_batch": 128,
+  "precision_subset": true,
+  "selection": "minimum complete bounded mean tuning gap, tie by smaller lr"
+}

@@ -1,0 +1,36 @@
+{
+  "study_id": "pilot_evaluation",
+  "protocol": "steps",
+  "budget": 64,
+  "save_every": 4,
+  "data_seed": 44013,
+  "noise_std": 0.0,
+  "model": {
+    "d": 32,
+    "r": 16,
+    "rs": 8,
+    "alpha": 0.35,
+    "beta": 0.35,
+    "seed": 34013,
+    "initialization_std": "paper",
+    "bias_initialization": "normal",
+    "risk_evaluator": "auto",
+    "replicates": 8
+  },
+  "optimizers": [
+    {
+      "label": "muon_bf16",
+      "batch_size": 32,
+      "algorithm": "muon",
+      "lr": 0.032,
+      "bias_lr": 0.02,
+      "momentum": 0.9,
+      "nesterov": true,
+      "weight_decay": 0.0,
+      "shape_scale": "original",
+      "ns_steps": 5,
+      "precision": "torch_bf16",
+      "bias_rule": "sgd"
+    }
+  ]
+}

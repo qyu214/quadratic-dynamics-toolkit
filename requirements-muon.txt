@@ -1,0 +1,2 @@
+# Optional CPU BF16 reference used by the Optimizer Explorer.
+torch==2.10.0
