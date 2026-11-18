@@ -1,0 +1,237 @@
+"""Run a fresh-batch optimizer comparison: python -m src.optimizer_experiments CONFIG."""
+import argparse
+from dataclasses import asdict
+from datetime import datetime, timezone
+from hashlib import sha256
+from importlib.metadata import PackageNotFoundError, version
+from itertools import combinations
+import json
+import os
+from pathlib import Path
+import platform
+import re
+from time import perf_counter
+
+import numpy as np
+import pandas as pd
+from scipy.stats import t as student_t
+
+from .dgps import make_diagonal_spectrum
+from .experiment_config import SimulationConfig, positive_integer, finite_number
+from .experiments import _code_version, _save_json
+from .metrics import rank_risk_floor
+from .optimizers import Optimizer, OptimizerConfig
+from .risk import population_risk
+from .sgd import batch_loss_and_gradients, batch_seed_sequences, sample_batch
+from .sgd_experiments import initial_state
+
+MODEL_DEFAULTS = dict(d=16, r=None, rs=4, alpha=.35, beta=.35, seed=20261118,
+                      initialization_std="paper", bias_initialization="normal",
+                      risk_evaluator="auto", replicates=3)
+DEFAULTS = dict(study_id="optimizer_experiment", protocol="steps", budget=64,
+                save_every=4, data_seed=90210, noise_std=0.)
+METRICS = ("population_risk", "gap_to_floor", "bias_mismatch", "elapsed_seconds")
+OBS_FIELDS = ["label", "algorithm", "replicate", "rank_floor", "step", "samples", *METRICS]
+
+
+def validate(spec):
+    """Resolve one shared model and independent, labelled algorithm settings."""
+    if not isinstance(spec, dict) or set(spec) - (set(DEFAULTS) | {"model", "optimizers"}):
+        raise ValueError("Unexpected optimizer experiment field")
+    cfg = {**DEFAULTS, **spec}
+    if not isinstance(cfg["study_id"], str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", cfg["study_id"]):
+        raise ValueError("study_id must be a filename-safe identifier")
+    if cfg["protocol"] not in ("steps", "samples"):
+        raise ValueError("protocol must be steps or samples")
+    for name in ("budget", "save_every", "data_seed"):
+        positive_integer(name, cfg[name], minimum=0 if name == "data_seed" else 1)
+    finite_number("noise_std", cfg["noise_std"])
+    if cfg["noise_std"] > np.sqrt(np.finfo(float).max):
+        raise ValueError("noise variance must be finite")
+    model = spec.get("model", {})
+    if not isinstance(model, dict) or set(model) - set(MODEL_DEFAULTS):
+        raise ValueError("Unknown optimizer model field")
+    model = SimulationConfig(**{**MODEL_DEFAULTS, **model}).to_dict()
+    cfg["model"] = {k: model[k] for k in MODEL_DEFAULTS}
+    entries = cfg.get("optimizers")
+    if not isinstance(entries, list) or not entries:
+        raise ValueError("Select at least one optimizer")
+    conditions = []
+    labels = set()
+    for entry in entries:
+        if not isinstance(entry, dict):
+            raise ValueError("Each optimizer must be a labelled settings object")
+        params = entry.copy()
+        label = params.pop("label", params.get("algorithm"))
+        if not isinstance(label, str) or not label.strip() or label in labels:
+            raise ValueError("Optimizer labels must be nonempty and unique")
+        labels.add(label)
+        batch = params.pop("batch_size", 32)
+        positive_integer("batch_size", batch)
+        if cfg["protocol"] == "samples" and cfg["budget"] % batch:
+            raise ValueError(f"Sample budget must be divisible by batch size for {label}")
+        try:
+            settings = OptimizerConfig(**params)
+        except TypeError as exc:
+            raise ValueError(f"Invalid settings for {label}: {exc}") from exc
+        conditions.append({"label": label, "batch_size": batch, **asdict(settings)})
+    cfg["optimizers"] = conditions
+    return cfg
+
+
+def _condition(entry):
+    settings = entry.copy()
+    batch = settings.pop("batch_size")
+    label = settings.pop("label")
+    return label, batch, OptimizerConfig(**settings)
+
+
+def planned_steps(config, batch):
+    return config["budget"] if config["protocol"] == "steps" else config["budget"] // batch
+
+
+def _trajectory(cfg, model, entry, rep, lam, teacher, floor):
+    label, batch, settings = _condition(entry)
+    steps = planned_steps(cfg, batch)
+    W, b, init_seed = initial_state(model, rep)
+    state_hash = sha256(W.tobytes() + np.float64(b).tobytes()).hexdigest()
+    sx, sn = batch_seed_sequences(cfg["data_seed"], model.d, model.rs, rep)
+    rng_x, rng_noise = (np.random.default_rng(np.random.SeedSequence(s)) for s in (sx, sn))
+    engine = Optimizer(settings, W.shape)
+    identity = dict(label=label, algorithm=settings.algorithm, replicate=rep, rank_floor=floor)
+    records = []
+    peak = initial_risk = np.nan
+    first_crossing = failure = None
+    error = ""
+    status = "bounded_finite"
+    started = perf_counter()
+    last_finite = -1
+    for step in range(steps + 1):
+        try:
+            with np.errstate(over="raise", invalid="raise", divide="raise"):
+                if step:
+                    X, y = sample_batch(rng_x, rng_noise, batch, lam, teacher, cfg["noise_std"])
+                    loss, gradient, bias_gradient = batch_loss_and_gradients(W, b, X, y)
+                    if not np.isfinite(loss):
+                        raise FloatingPointError("nonfinite mini-batch loss")
+                    b = engine.step(W, b, gradient, bias_gradient)
+                risk, bias = population_risk(W, b, lam, teacher, evaluator=model.risk_evaluator)
+                if not np.isfinite(risk) or not np.isfinite(bias):
+                    raise FloatingPointError("nonfinite risk or bias mismatch")
+            if step == 0:
+                peak = initial_risk = risk
+            peak = max(peak, risk)
+            if first_crossing is None and risk / max(1., initial_risk) > 10.:
+                first_crossing, status = step, "exploding_finite"
+            last_finite = step
+            last_point = dict(**identity, step=step, samples=step*batch,
+                              population_risk=risk, gap_to_floor=risk-floor,
+                              bias_mismatch=bias, elapsed_seconds=perf_counter()-started)
+            if step == steps or step % cfg["save_every"] == 0:
+                records.append(last_point)
+        except (FloatingPointError, OverflowError, np.linalg.LinAlgError) as exc:
+            failure, error = step, str(exc)
+            status = "numerical_failure" if isinstance(exc, np.linalg.LinAlgError) else "nonfinite"
+            break
+    # Retain the most recent finite measurement even if failure was between saves.
+    if last_finite >= 0 and records[-1]["step"] != last_finite:
+        records.append(last_point)
+    run = dict(**identity, batch_size=batch, steps_planned=steps, samples_planned=steps*batch,
+               last_finite_step=last_finite, failure_step=failure, error=error, status=status,
+               initial_risk=initial_risk, peak_risk=peak, first_crossing_step=first_crossing,
+               elapsed_seconds=perf_counter()-started, initial_state_sha256=state_hash,
+               initial_seed_sequence=json.dumps(init_seed), data_seed_sequence=json.dumps(sx),
+               noise_seed_sequence=json.dumps(sn))
+    return records, run
+
+
+def _interval(values, n):
+    """Complete-cohort t interval. Scale before squaring finite extreme values."""
+    if len(values) != n:
+        return np.nan, np.nan, np.nan
+    arr = np.asarray(values, dtype=float)
+    scale = max(float(np.max(np.abs(arr))), 1.)
+    scaled = arr / scale
+    center = np.mean(scaled)
+    if n < 2:
+        return center*scale, np.nan, np.nan
+    half = student_t.ppf(.975, n-1)*np.std(scaled, ddof=1)/np.sqrt(n)
+    return center*scale, (center-half)*scale, (center+half)*scale
+
+
+def _summaries(raw, config):
+    reps = config["model"]["replicates"]
+    entries = config["optimizers"]
+    summary, paired = [], []
+    endpoints = {}
+    for entry in entries:
+        batch, label = entry["batch_size"], entry["label"]
+        last = planned_steps(config, batch)
+        paths = raw[raw.label == label]
+        groups = {k: g for k, g in paths.groupby("step")}
+        for step in sorted({*range(0, last+1, config["save_every"]), last}):
+            at = groups.get(step, paths.iloc[:0])
+            row = dict(label=label, step=step, samples=step*batch, n_available=len(at), n_planned=reps)
+            for metric in METRICS:
+                row.update(zip((metric+s for s in ("_mean", "_low", "_high")), _interval(at[metric], reps)))
+            summary.append(row)
+        endpoints[label] = paths[paths.step == last].set_index("replicate")
+    pair_fields = ["label", "baseline", "metric", "n_available", "n_planned", "mean", "low", "high"]
+    for baseline, label in combinations(endpoints, 2):
+        for metric in METRICS:
+            differences = (endpoints[label][metric] - endpoints[baseline][metric]).dropna()
+            paired.append((label, baseline, metric, len(differences), reps, *_interval(differences, reps)))
+    return pd.DataFrame(summary), pd.DataFrame(paired, columns=pair_fields)
+
+
+def run_experiment(spec, output=None):
+    """Persist the input, numerical outcomes (including failures) and matched contrasts."""
+    cfg = validate(spec)
+    model = SimulationConfig(**cfg["model"])
+    lam, teacher = make_diagonal_spectrum(model.d, model.beta, model.alpha, model.r)
+    floor = rank_risk_floor(model.d, model.beta, model.alpha, model.rs, model.r)
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S.%fZ")
+    output = Path(output) if output is not None else Path("results/optimizers") / f"{cfg['study_id']}-{stamp}"
+    try:
+        torch_version = version("torch")
+    except PackageNotFoundError:
+        torch_version = None
+    meta = dict(schema="optimizer-explorer-v1", status="running", created=stamp, rank_floor=floor,
+                code=_code_version(), python=platform.python_version(), platform=platform.platform(),
+                numpy=np.__version__, scipy=version("scipy"), pandas=pd.__version__, torch=torch_version,
+                blas_environment={k: os.getenv(k) for k in ("OPENBLAS_NUM_THREADS", "VECLIB_MAXIMUM_THREADS",
+                                                            "OMP_NUM_THREADS", "MKL_NUM_THREADS")},
+                clock="wall seconds from initial observation through sampling, updates and exact risk evaluation",
+                uncertainty="pointwise 95% Student t across independent replicates; paired contrasts at planned endpoints",
+                explosion="peak exact population risk across every update > 10*max(1,initial risk)")
+    output.mkdir(parents=True, exist_ok=False)
+    _save_json(output/"metadata.json", meta)
+    try:
+        _save_json(output/"config.json", spec)
+        _save_json(output/"resolved_config.json", cfg)
+        observations, runs = [], []
+        for rep in range(model.replicates):
+            for entry in cfg["optimizers"]:
+                points, result = _trajectory(cfg, model, entry, rep, lam, teacher, floor)
+                observations.extend(points)
+                runs.append(result)
+        raw = pd.DataFrame(observations, columns=OBS_FIELDS)
+        summary, paired = _summaries(raw, cfg)
+        for name, table in (("trajectories", raw), ("runs", pd.DataFrame(runs)),
+                            ("summary", summary), ("paired_endpoints", paired)):
+            table.to_csv(output/f"{name}.csv", index=False)
+        meta.update(status="complete", runs=len(runs))
+    except Exception as exc:
+        meta.update(status="failed", error=str(exc))
+        raise
+    finally:
+        _save_json(output/"metadata.json", meta)
+    return output
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("config", type=Path)
+    parser.add_argument("--output", type=Path)
+    args = parser.parse_args()
+    print(run_experiment(json.loads(args.config.read_text()), args.output))

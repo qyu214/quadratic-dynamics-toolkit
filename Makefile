@@ -121,3 +121,7 @@ SGD_SPECTRAL_DIR ?= results/sgd-spectral-local
 .PHONY: validate-sgd-spectral
 validate-sgd-spectral:
 	$(THREAD_ENV) $(PYTHON) -m scripts.sgd_spectral_study --output "$(SGD_SPECTRAL_DIR)"
+
+.PHONY: demo-optimizers
+demo-optimizers:
+	$(THREAD_ENV) $(PYTHON) -m src.optimizer_experiments configs/optimizer_demo.json
