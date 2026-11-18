@@ -7,7 +7,8 @@ defaults are preserved. No branch is merged and the Streamlit interface remains
 GF only. The earlier [SGD report](SGD_RESEARCH.md) retains the initial gradient,
 noise and convergence checks; this report adds the constrained spectral study.
 
-All 5,184 main SGD runs were finite and below the operational growth threshold.
+All 5,184 main SGD runs were finite and below the operational growth threshold
+at the saved observations.
 Equal spectral sums gave equal capacity floors within each dimension, but
 different transient curves. Smaller steps/larger batches improved measured GF
 fidelity at fixed time; at a fixed sample budget, the additional progress from
@@ -373,6 +374,8 @@ Verification actually completed:
   per-replicate RMSE and failure-aware RMSE summaries in the same tests.
 - Final full suite: **283 passed in 50.34 s**, including existing GF, SGD and
   Streamlit integration tests; no removed tests or relaxed tolerances.
+  Two backend integration tests passed again in 1.58 s after standardizing CSV
+  line endings; the committed CSV's parsed field strings were unchanged.
 - The full preset completed 5,184 main SGD, 288 matched production GF and 10,368
   stress trajectories, plus the pilot and 18 tight reference solves.
 - Tests cover exact constraints/budgets, pairing, teacher rank/floors, grouping,

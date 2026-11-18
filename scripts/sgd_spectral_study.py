@@ -269,7 +269,7 @@ class CSVLog:
 
     def write(self, record):
         if self.writer is None:
-            self.writer = csv.DictWriter(self.file, fieldnames=list(record))
+            self.writer = csv.DictWriter(self.file, fieldnames=list(record), lineterminator="\n")
             self.writer.writeheader()
         self.writer.writerow(record)
 

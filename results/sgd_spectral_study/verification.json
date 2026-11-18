@@ -1,0 +1,180 @@
+{
+  "main_runs": 5184,
+  "raw_timepoint_rows": 139968,
+  "matched_initial_hashes": true,
+  "representative_bitwise_replays": [
+    {
+      "d": 32,
+      "beta": 0.1,
+      "protocol": "fixed_time",
+      "replicate": 0,
+      "condition_id": "spectral_f5f38120178fdd3f",
+      "exact_replay": true
+    },
+    {
+      "d": 32,
+      "beta": 0.1,
+      "protocol": "fixed_budget",
+      "replicate": 0,
+      "condition_id": "spectral_90dfee9ca51c4d67",
+      "exact_replay": true
+    },
+    {
+      "d": 32,
+      "beta": 0.35,
+      "protocol": "fixed_time",
+      "replicate": 0,
+      "condition_id": "spectral_b4e666768d293afa",
+      "exact_replay": true
+    },
+    {
+      "d": 32,
+      "beta": 0.35,
+      "protocol": "fixed_budget",
+      "replicate": 0,
+      "condition_id": "spectral_af32a5d2245952b9",
+      "exact_replay": true
+    },
+    {
+      "d": 32,
+      "beta": 0.6,
+      "protocol": "fixed_time",
+      "replicate": 0,
+      "condition_id": "spectral_455405d494dcb52b",
+      "exact_replay": true
+    },
+    {
+      "d": 32,
+      "beta": 0.6,
+      "protocol": "fixed_budget",
+      "replicate": 0,
+      "condition_id": "spectral_eeb2de2883017d76",
+      "exact_replay": true
+    },
+    {
+      "d": 64,
+      "beta": 0.1,
+      "protocol": "fixed_time",
+      "replicate": 0,
+      "condition_id": "spectral_58b2bd8e16acbac5",
+      "exact_replay": true
+    },
+    {
+      "d": 64,
+      "beta": 0.1,
+      "protocol": "fixed_budget",
+      "replicate": 0,
+      "condition_id": "spectral_59f217c873523f24",
+      "exact_replay": true
+    },
+    {
+      "d": 64,
+      "beta": 0.35,
+      "protocol": "fixed_time",
+      "replicate": 0,
+      "condition_id": "spectral_c277bbeb01d1c97b",
+      "exact_replay": true
+    },
+    {
+      "d": 64,
+      "beta": 0.35,
+      "protocol": "fixed_budget",
+      "replicate": 0,
+      "condition_id": "spectral_0f7e977c639bb621",
+      "exact_replay": true
+    },
+    {
+      "d": 64,
+      "beta": 0.6,
+      "protocol": "fixed_time",
+      "replicate": 0,
+      "condition_id": "spectral_e0d0d6bd429c442d",
+      "exact_replay": true
+    },
+    {
+      "d": 64,
+      "beta": 0.6,
+      "protocol": "fixed_budget",
+      "replicate": 0,
+      "condition_id": "spectral_a4c70286e196dd81",
+      "exact_replay": true
+    },
+    {
+      "d": 128,
+      "beta": 0.1,
+      "protocol": "fixed_time",
+      "replicate": 0,
+      "condition_id": "spectral_407a00a83b0997c2",
+      "exact_replay": true
+    },
+    {
+      "d": 128,
+      "beta": 0.1,
+      "protocol": "fixed_budget",
+      "replicate": 0,
+      "condition_id": "spectral_bc527cd297e76055",
+      "exact_replay": true
+    },
+    {
+      "d": 128,
+      "beta": 0.35,
+      "protocol": "fixed_time",
+      "replicate": 0,
+      "condition_id": "spectral_216bf0441d064df5",
+      "exact_replay": true
+    },
+    {
+      "d": 128,
+      "beta": 0.35,
+      "protocol": "fixed_budget",
+      "replicate": 0,
+      "condition_id": "spectral_45456c0abcd3efda",
+      "exact_replay": true
+    },
+    {
+      "d": 128,
+      "beta": 0.6,
+      "protocol": "fixed_time",
+      "replicate": 0,
+      "condition_id": "spectral_0ab3a90a4bfe6e02",
+      "exact_replay": true
+    },
+    {
+      "d": 128,
+      "beta": 0.6,
+      "protocol": "fixed_budget",
+      "replicate": 0,
+      "condition_id": "spectral_533962e930363d67",
+      "exact_replay": true
+    }
+  ],
+  "stability_replays": {
+    "d": 64,
+    "beta": 0.35,
+    "learning_rate": 0.02,
+    "batch_size": 1,
+    "replicates": 32,
+    "checkpoint_threshold_records": 384,
+    "all_categories_and_failure_steps_match": true
+  },
+  "full_tests": {
+    "passed": 283,
+    "seconds": 50.34,
+    "command": "make test"
+  },
+  "baseline_tests": {
+    "passed": 263,
+    "seconds": 34.11
+  },
+  "existing_gf_and_ui_files_unchanged_from_base": "0cbb423eec9681b9eb4b612812bd035857340e9a",
+  "plot_only_regression_test": {
+    "passed": 1,
+    "seconds": 4.31,
+    "simulation_rerun": false
+  },
+  "artifact_format": "runs.csv CRLF normalized to LF; all parsed field strings verified identical; future streamed CSVs use LF",
+  "csv_format_regression_tests": {
+    "passed": 2,
+    "seconds": 1.58
+  }
+}
