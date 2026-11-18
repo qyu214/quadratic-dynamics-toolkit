@@ -18,7 +18,7 @@ def app(tmp_path, monkeypatch):
     monkeypatch.setattr(ui, "RESULTS_DIR", tmp_path / "runs")
     app = AppTest.from_file(str(Path(__file__).resolve().parents[1] / "streamlit_app.py"),
                            default_timeout=30).run()
-    for key, value in dict(d=8, r=4, rs=2, time_max=.4, replicates=1, n_time_points=5).items():
+    for key, value in dict(d=8, r=6, rs=2, time_max=.4, replicates=1, n_time_points=5).items():
         app.number_input(key=key).set_value(value)
     app.run()
     assert not app.error and not app.exception
@@ -50,7 +50,8 @@ def test_advanced_options_inherit_save_and_replay_in_every_mode(app, mode):
         assert (cfg["method"], cfg["risk_evaluator"], cfg["state_storage"]) == ("DOP853", "blocked", "stream")
         assert cfg["rtol"] == 1e-9 and cfg["atol"] == 1e-11
     expected = simulate_experiment(run.config)
-    actual = pd.read_csv(run.path / "trajectories.csv", float_precision="round_trip")
+    converters = {name: float for name in expected.select_dtypes("float").columns}
+    actual = pd.read_csv(run.path / "trajectories.csv", converters=converters)
     pd.testing.assert_frame_equal(actual, expected, check_exact=True)
     diag = pd.read_csv(run.path / "solver_diagnostics.csv")
     assert diag.method.eq("DOP853").all() and diag.retained_state_bytes.eq(0).all()
