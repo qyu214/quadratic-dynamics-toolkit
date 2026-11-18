@@ -453,7 +453,7 @@ the existing flexible CLI/UI requirements remain available.
 Use `feature/experimental-minibatch-sgd` in a separate checkout/worktree. It is
 based on `feature/final-project-validation` (PR #5); the validated branch and its
 Streamlit application are unchanged. This is a small-system research extension,
-checked at d=16, 32 and 64, not a reproduction of the paper's large SGD runs.
+checked at d=16–128, not a reproduction of the paper's large SGD runs.
 It needs no new dependencies beyond the existing requirements.
 
 ```bash
@@ -491,7 +491,8 @@ For example:
 
 `learning_rate=h` is a GF-time increment: the actual weight update multiplies
 the sample gradient by `h*rs`, and the bias update by `h/delta`. Thus step k is
-compared with GF at **t=k*h**. All conditions must share `steps*learning_rate`.
+compared with GF at **t=k*h**. All conditions in this single-model runner must
+share `steps*learning_rate`; the spectral study below has a separate budget mode.
 The half-squared sample loss and these two rates are derived in
 [SGD_MODEL.md](docs/SGD_MODEL.md). Batch size affects sampling variance and sample
 cost; it does not add another factor to the time axis.
@@ -513,3 +514,42 @@ retain configuration and failure metadata, but do not provide checkpoint/resume.
 [The SGD research report](docs/SGD_RESEARCH.md) contains the measured gradient,
 reproducibility, convergence, noise, dimension and stability results and their
 limitations. Validation results are saved in `results/sgd_validation/`.
+
+### Fixed-sum spectral research study
+
+The follow-up [research report](docs/SGD_SPECTRAL_STUDY.md) compares
+`alpha+beta=0.7`, beta `[0.1,0.35,0.6]`, d=32/64/128, r=d/2 and rs=d/4.
+It uses 32 independent replicates with matched GF/SGD initial states, three
+rates and three batch sizes. Fixed GF time and fixed sample budgets are separate
+protocols. Both exact population excess risk and risk minus the rank floor are
+saved, with paired errors, confidence intervals and runtime measurements.
+
+```bash
+# A new output directory is required. Pilots run before the full grid.
+make validate-sgd-spectral SGD_SPECTRAL_DIR=results/spectral-recheck
+
+# Recompute statistics/figures from a completed study; no simulations run.
+python -m scripts.sgd_spectral_study --phase report \
+  --config results/spectral-recheck/config.json --output results/spectral-recheck
+```
+
+The [preset](configs/sgd_spectral_study.json) took about seven minutes for
+comparison/stress simulations here, plus pilots, analysis and figures. Make
+limits BLAS threads to one. For a modified study, copy the JSON and use
+`python -m scripts.sgd_spectral_study --config <copy> --output <new-directory>`
+with the same thread settings. `--phase pilot` allows inspecting cost estimates
+first; `comparisons`, `stability` and `report` then run the remaining stages.
+A matching pilot below the configured cost limit is required before simulations.
+
+The stress study distinguishes bounded finite, exploding finite and nonfinite
+outcomes at several update checkpoints, with threshold sensitivity and Wilson
+intervals. It retains failures in denominators and preserves finite prefixes.
+Its horizons vary with h because it fixes update count. “Bounded finite” is an
+operational window-specific label, not a long-time stability guarantee.
+
+[Saved evidence and PNG/PDF figures](results/sgd_spectral_study/) include complete
+settings, seeds/source versions, raw trajectories, endpoints, per-run fidelity
+statistics and paired contrasts. The report explains why better GF fidelity at
+fixed time need not give lower risk at fixed sample cost. No scaling laws are
+fitted. This work stays in experimental draft PR #6; no SGD UI or merge into
+the validated GF branch is included.

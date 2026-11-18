@@ -1,5 +1,10 @@
 # Experimental mini-batch SGD: research report
 
+This report records the initial d=16–64 validation. The subsequent
+[fixed-sum spectral study](SGD_SPECTRAL_STUDY.md) extends the numerical evidence
+to d=128, 32 replicates, separate time/sample budgets and stability transitions.
+The original results below are retained as measured.
+
 This extension implements reproducible fresh-mini-batch SGD for the repository's
 existing Gaussian quadratic teacher/student model. It is isolated on
 `feature/experimental-minibatch-sgd`, based directly on PR #5 commit `0cbb423`,

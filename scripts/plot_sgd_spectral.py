@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 from matplotlib.backends.backend_agg import FigureCanvasAgg
 from matplotlib.figure import Figure
-from matplotlib.ticker import NullFormatter
+from matplotlib.ticker import LogLocator, NullFormatter, StrMethodFormatter
 
 from src.experiments import _code_version, _save_json
 
@@ -55,6 +55,11 @@ def curves(study, summary, output, protocol, logarithmic):
                 ax.axhline(floor, color="#555555", linestyle=":", linewidth=1)
             if logarithmic:
                 ax.set(xscale="log", yscale="log")
+                ax.xaxis.set_minor_formatter(NullFormatter())
+                if protocol == "fixed_budget":
+                    ax.xaxis.set_major_locator(LogLocator(base=2))
+                    ax.xaxis.set_major_formatter(StrMethodFormatter("{x:,.0f}"))
+                    ax.tick_params(axis="x", labelsize=9)
             ax.set(title=f"d={d} · {metric}", xlabel="GF time t = k h" if protocol == "fixed_time" else "SGD samples consumed N = k × batch", ylabel=metric)
             ax.grid(alpha=.2)
     axes[0, 0].legend(fontsize=7, ncol=2)

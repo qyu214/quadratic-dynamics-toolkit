@@ -130,7 +130,10 @@ The runner saves initial-state hashes, all seed sequences, complete settings,
 versions/source revision, diagnostics, exact risks and bias mismatches, paired
 SGD-minus-GF errors, summary statistics and PNG/PDF figures. GF is evaluated at
 the union of the actual saved SGD times, without interpolating SGD iterates.
-All compared SGD configurations must end at the same effective GF time.
+In `src.sgd_experiments`, all compared SGD configurations must end at the same
+effective GF time. The separate [spectral research study](SGD_SPECTRAL_STUDY.md)
+also supports a fixed-sample-budget protocol: endpoints then have different
+times `t=h*N/batch`, and GF is a drift guide rather than a sample-cost competitor.
 
 Only current weights, batches and scalar trajectories are retained; the final
 weights are available from the Python solver return value. No checkpoint/resume,
