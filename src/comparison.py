@@ -37,53 +37,84 @@ def summarize_results(raw):
     return summary, endpoints
 
 
-def plot_comparison(summary, output_dir, scales=("linear", "loglog")):
-    """Save means, pointwise 95% intervals, and oracle floors in PNG/PDF.
+def comparison_figure(summary, scale="linear", *, metric="risk", show_floors=True,
+                      show_intervals=True):
+    """Build a figure from existing summaries without rerunning simulations.
 
-    Log plots omit t=0 and nonpositive values, without clipping data. A zero
-    floor has no logarithm and is shown only on the linear plot. These floors
-    describe representational capacity, not a guarantee of GF convergence.
+    For metric='gap', subtract each condition's own floor from both its mean
+    and CI limits. SD/MCSE are unchanged by this constant shift. Nonpositive
+    values are masked on log axes, never clipped in the data or connected
+    across missing points. The caller owns the returned Figure.
     """
     # FigureCanvasAgg keeps the CLI headless without changing the global backend
     # used by the preserved Project 3 plotting scripts or a future notebook.
     from matplotlib.backends.backend_agg import FigureCanvasAgg
     from matplotlib.figure import Figure
 
-    output_dir = Path(output_dir)
-    output_dir.mkdir(parents=True, exist_ok=True)
-    paths = []
-    for scale in scales:
-        if scale not in ("linear", "loglog"):
-            raise ValueError(f"unsupported plot scale: {scale}")
-        fig = Figure(figsize=(9, 5.8), layout="constrained")
-        FigureCanvasAgg(fig)
-        ax = fig.subplots()
-        for _, group in summary.groupby(["study_id", "condition_id"], sort=False):
-            group = group.sort_values("time")
-            x, mean = group.time.to_numpy(), group.mean_risk.to_numpy()
-            low, high = group.ci95_low.to_numpy(), group.ci95_high.to_numpy()
-            visible = np.ones(len(x), dtype=bool)
-            if scale == "loglog":
-                visible = (x > 0) & (mean > 0)
-            label = group.label.iloc[0]
-            line, = ax.plot(x[visible], mean[visible], label=label, linewidth=2)
+    if scale not in ("linear", "loglog"):
+        raise ValueError(f"unsupported plot scale: {scale}")
+    if metric not in ("risk", "gap"):
+        raise ValueError(f"unsupported risk metric: {metric}")
+    fig = Figure(figsize=(9, 5.8), layout="constrained")
+    FigureCanvasAgg(fig)
+    ax = fig.subplots()
+    any_visible = False
+    for _, group in summary.groupby(["study_id", "condition_id"], sort=False):
+        group = group.sort_values("time")
+        x = group.time.to_numpy()
+        shift = group.rank_floor.to_numpy() if metric == "gap" else 0.0
+        mean = group.mean_risk.to_numpy() - shift
+        low, high = group.ci95_low.to_numpy() - shift, group.ci95_high.to_numpy() - shift
+        visible = np.isfinite(mean)
+        if scale == "loglog":
+            visible &= (x > 0) & (mean > 0)
+        any_visible |= bool(visible.any())
+        # NaNs keep a line from spanning an omitted zero/negative gap.
+        line, = ax.plot(x, np.where(visible, mean, np.nan), label=group.label.iloc[0], linewidth=2)
+        if show_intervals:
             interval = visible & np.isfinite(low) & np.isfinite(high)
             if scale == "loglog":
                 interval &= low > 0
             ax.fill_between(x, low, high, where=interval, color=line.get_color(), alpha=0.15)
-            floor = float(group.rank_floor.iloc[0])
+        if show_floors:
+            floor = 0.0 if metric == "gap" else float(group.rank_floor.iloc[0])
             if scale == "linear" or floor > 0:
-                ax.plot(x[visible], np.full(visible.sum(), floor), color=line.get_color(),
+                floor_x = x[x > 0] if scale == "loglog" else x
+                ax.plot(floor_x, np.full(len(floor_x), floor), color=line.get_color(),
                         linestyle="--", linewidth=1, alpha=0.7)
-        if scale == "loglog":
-            ax.set_xscale("log")
-            ax.set_yscale("log")
-        ax.set(xlabel="Gradient-flow time", ylabel="Population excess risk",
-               title="Quadratic-network learning dynamics")
-        ax.grid(True, which="major", alpha=0.2)
+    if scale == "loglog":
+        # Supply valid limits for the legitimate all-zero-gap case.
+        if not any_visible:
+            ax.set_xlim(1, 10)
+            ax.set_ylim(1e-12, 1)
+        ax.set_xscale("log")
+        ax.set_yscale("log")
+    if not any_visible:
+        ax.text(0.5, 0.5, "No positive values to display" if scale == "loglog" else "No values to display",
+                transform=ax.transAxes, ha="center", va="center")
+    ax.set(xlabel="Gradient-flow time",
+           ylabel="Population excess risk" if metric == "risk" else "Risk minus rank-constrained floor",
+           title="Quadratic-network learning dynamics")
+    ax.grid(True, which="major", alpha=0.2)
+    if not summary.empty:
         ax.legend(title="Condition", fontsize=9)
-        fig.supxlabel("Shading: pointwise 95% t intervals across initializations · Dashed: rank floors",
-                      fontsize=9)
+    notes = []
+    if show_intervals:
+        notes.append("Shading: pointwise 95% t intervals across initializations")
+    if show_floors:
+        notes.append("Dashed: rank floors" if metric == "risk" else "Dashed: zero gap (linear axes)")
+    if notes:
+        fig.supxlabel(" · ".join(notes), fontsize=9)
+    return fig
+
+
+def plot_comparison(summary, output_dir, scales=("linear", "loglog")):
+    """Save the Phase 1 risk figures with the original filenames and defaults."""
+    output_dir = Path(output_dir)
+    output_dir.mkdir(parents=True, exist_ok=True)
+    paths = []
+    for scale in scales:
+        fig = comparison_figure(summary, scale)
         for extension in ("png", "pdf"):
             path = output_dir / f"learning_curves_{scale}.{extension}"
             fig.savefig(path, dpi=180)
