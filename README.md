@@ -16,6 +16,30 @@ backend with `feature/streamlit-research-ui`. Final integration and validation
 are prepared on `feature/final-project-validation`; `main` remains the Project 3
 baseline until the consolidated change is approved.
 
+## Experimental learning-rate tuner
+
+On `feature/learning-rate-tuner`, tune one Explorer optimizer against the **mean exact population risk after a fixed number of fresh samples**. Install the base requirements, then run the bundled online SGD example.
+
+```bash
+python -m pip install -r requirements.txt
+make tune-lr
+```
+
+The command prints the selected matrix rate and saves a new directory under `results/lr-tuning/`. To run your own configuration or replay a saved search in a new directory, use:
+
+```bash
+python -m src.lr_tuner configs/lr_tuner_demo.json --output results/lr-tuning/my-search
+python -m src.lr_tuner results/lr-tuning/my-search/config.json --output results/lr-tuning/my-replay
+```
+
+Start with the [example settings](configs/lr_tuner_demo.json). Choose an `optimizer.algorithm` of `sgd`, `momentum`, `polar` or `muon`. The searched rate multiplies the raw gradient for SGD, the unnormalized momentum/Nesterov direction for Momentum, and the shape-scaled polar or polynomial direction for Muon. The remaining Explorer parameters stay fixed during a search. Set `bias_lr_ratio` to link the scalar rate to the searched matrix rate, or supply a fixed `optimizer.bias_lr` and omit the ratio. The example uses ordinary SGD with scalar rate $20\eta$ for the manuscript's $\delta=0.05$. Exact update and shape conventions are in the [optimizer specification](docs/OPTIMIZER_DESIGN.md).
+
+Set `sample_budget` to a multiple of `batch_size`. The tuner starts with two endpoints and their geometric midpoint, expands at a boundary, and refines near the best tested rate. Choose the initial and hard limits in each optimizer's units. Per-condition cost is bounded by `(max_candidates + stability_max_extra) × tuning.replicates` training paths and up to three groups of held-out replicates. Use `heldout_neighbors: false` for evaluation of the selected rate alone.
+
+Read `selection.json` for the frozen choice, its adjacent rates and the empirical instability bracket. `result.json` adds held-out performance. `candidates.csv` records completion, excursions and numerical failures, pointwise risk intervals and Wilson intervals for event fractions. `paired_neighbors.csv` gives paired risk differences. Each candidate links to its full Explorer bundle. An open interval endpoint, a hard search limit or an observed stability reversal is reported explicitly. A candidate needs a terminal risk from every tuning replicate to receive a risk score. Completed finite excursions count toward that score.
+
+The [SGD pilot and figures](docs/LR_PILOT.md) compare dimension, covariance trace, batch size, sample budget and initialization. The [mathematical note](docs/LR_THEORY.md) derives the rate conversions and candidate scales. The [matched-time experiment](docs/LR_TRACKING.md) quantifies GF tracking error separately from fixed-budget terminal risk.
+
 ## Experimental Optimizer Explorer
 
 On `feature/optimizer-explorer`, the Streamlit workspace compares SGD, momentum SGD with optional Nesterov, exact-polar Muon and polynomial Muon. The scientific pilot covers dimensions 16, 32 and 64. For a first look at measured results, open the [pilot report with figures](docs/OPTIMIZER_PILOT.md). The [mathematical specification](docs/OPTIMIZER_DESIGN.md) gives the update equations and links to the two reference implementations.
