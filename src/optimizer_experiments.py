@@ -245,6 +245,9 @@ def run_experiment(spec, output=None):
                 numpy=np.__version__, scipy=version("scipy"), pandas=pd.__version__, torch=torch_version,
                 blas_environment={k: os.getenv(k) for k in ("OPENBLAS_NUM_THREADS", "VECLIB_MAXIMUM_THREADS",
                                                             "OMP_NUM_THREADS", "MKL_NUM_THREADS")},
+                centering="Model defaults can be overridden per labelled condition. Bias-free conditions skip the scalar optimizer.",
+                risk_components="Total risk = feature_risk + bias_risk. bias_risk is half the squared signed mismatch. "
+                                "For exact and oracle centering both errors are structurally zero and bias is missing.",
                 clock="wall seconds from initial observation through sampling, updates and exact risk evaluation",
                 uncertainty="pointwise 95% Student t across independent replicates; paired contrasts at planned endpoints; unrepresentable interval limits left blank",
                 explosion="peak exact population risk across every update > 10*max(1,initial risk)")
