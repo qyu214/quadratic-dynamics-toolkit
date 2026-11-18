@@ -9,7 +9,8 @@ This repository starts from the latest Project 3 branch of
 commit `3d12a9234bab14620a4883a40fa068555eccf33b`. It retains the original
 solvers, studies, performance optimizations, benchmarks, results, and tests.
 The original repository is unchanged. Phase 1 development is on
-`feature/phase1-configurable-simulations`; `main` remains the Project 3 baseline.
+`feature/phase1-configurable-simulations`; numerical performance work builds on it
+on `feature/performance-numerics`. `main` remains the Project 3 baseline.
 
 ## Quick start
 
@@ -18,7 +19,7 @@ Python 3.13 is the tested version (the code requires Python 3.10 or newer).
 ```bash
 git clone https://github.com/qyu214/quadratic-dynamics-toolkit.git
 cd quadratic-dynamics-toolkit
-git switch feature/phase1-configurable-simulations
+git switch feature/performance-numerics
 python3.13 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
@@ -107,6 +108,7 @@ before starting Python to avoid multiplying BLAS threads across processes.
 | `delta` | `0.05` | Positive bias timescale in `b' = -e/delta` |
 | `rtol`, `atol` | `1e-8`, `1e-10` | Positive scalar ODE tolerances |
 | `method` | `"RK45"` | `"RK45"`, `"DOP853"`, or small-system `"LSODA"` (at most 2048 state variables) |
+| `state_storage` | `"retained"` | `"stream"` discards sampled weights after evaluating risk/bias; no integration restarts |
 | `risk_evaluator` | `"auto"` | Guarded low-rank risk; `"blocked"` forces stable residual blocks; `"dense"` uses the original reference |
 | `max_step`, `first_step` | `null`, `null` | Optional positive ODE controls; null keeps SciPy's defaults |
 
@@ -211,8 +213,9 @@ See [docs/PHASE1_REPORT.md](docs/PHASE1_REPORT.md) for measured validation resul
 
 Phase 1 does not add noncommuting models, online SGD, a GUI, a notebook, or
 automatic theoretical scaling-law verification. It keeps the RK45 solver and
-existing low-rank optimization. Large grids and many replicates are held in memory;
-streaming, checkpoint/resume, and large-scale orchestration are future work.
+existing low-rank optimization. Optional streaming limits weight-output storage;
+raw risk/bias trajectories and summaries still stay in memory. Checkpoint/resume
+and large-scale orchestration are future work.
 
 ## AI assistance
 
@@ -227,3 +230,33 @@ benchmarks, solver accuracy, memory costs and limitations. RK45 and all existing
 tolerance defaults are preserved. To compare methods without editing Python,
 use `"sweep": {"parameter": "method", "values": ["RK45", "DOP853"]}`.
 Always check both risk and bias errors before choosing a faster method.
+
+
+For large output grids, set `"state_storage": "stream"` in `base`. This samples
+SciPy's adaptive solution and immediately computes risk/bias; it does not restart
+the ODE solver. The default remains `"retained"` for the original solve_ivp path.
+`"risk_evaluator": "dense"` selects the original risk reference; `"blocked"`
+avoids trace cancellation when you expect nearly interpolating trajectories.
+
+```bash
+make experiment CONFIG=configs/numerical_comparison.json WORKERS=1
+# Inspect solver_diagnostics.csv alongside the usual trajectories and figures.
+
+# Reproduce measured benchmarks in a fresh folder (several minutes).
+make benchmark-numerics BENCHMARK_DIR=results/performance/my-benchmark
+make report-numerics BENCHMARK_DIR=results/performance/my-benchmark
+# Explicitly add DIMENSIONS="256 512 1024 2048" for the full scaling matrix.
+```
+
+The benchmark suite uses one BLAS thread, three timing repeats by default,
+separate processes for peak RSS, and independently cross-checked tight reference
+solutions. The pipeline sub-study includes d=1024 with up to four worker processes;
+its summed worker high-water marks exceeded 2 GiB on the measured machine. To
+run only smaller components, invoke `python -m scripts.benchmark_numerics --help`
+and select a group and dimensions. Runs refuse to overwrite existing JSONL output.
+`report-numerics` regenerates CSV/PNG/PDF artifacts and `docs/BENCHMARK_TABLES.md`.
+
+New solver/storage/risk settings participate in condition IDs. Existing JSON
+files remain valid; their IDs are recomputed under the expanded schema, while
+the random-seed convention stays unchanged. Benchmarks are machine-specific;
+read [the full tables](docs/BENCHMARK_TABLES.md) before extrapolating to a new study.

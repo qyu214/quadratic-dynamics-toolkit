@@ -5,6 +5,11 @@ The archived solver in `scripts/_phase1_reference.py` differs only in its import
 path and header. The original dense risk/gradient remains in `src/methods.py`.
 The original 87 tests passed before changes (11.33 seconds).
 
+Measured improvements preserve the existing GF RHS and tolerance defaults.
+[Full tables](BENCHMARK_TABLES.md) include every tested configuration and timing
+ranges; [raw measurements](../results/performance/numerics/) include all repeats.
+Tests, raw results, and plots are committed with the implementation.
+
 ## Baseline protocol
 
 Each measurement uses a fresh Python process, one BLAS thread, the same
@@ -155,3 +160,207 @@ Regression status at this stage: 126 tests passed, including the original 87;
 archived RK45 with dense risk is bitwise identical on tested trajectories.
 An LSODA diagnostic serialization issue (NumPy integer counters) was fixed by
 normalizing counters to Python integers; it did not affect numerical results.
+
+
+## Memory: measured motivation and optional streaming
+
+The original storage pilot at d=512, rs=128, 501 outputs reached 642 MiB RSS,
+with a 250.5 MiB final weight-state array. The 21-output case used about 109 MiB.
+Both needed 59 accepted RK45 steps and 362 RHS calls. This justified an optional,
+small public-API sampling loop instead of checkpoint restarts or a new solver.
+
+`state_storage="stream"` keeps one uninterrupted SciPy RK45/DOP853/LSODA instance,
+uses its public `step()` and `dense_output()`, samples exactly the requested times,
+and immediately reduces each sample to risk and bias. Sampling batches target
+4 MiB (at least one state, at most 32 samples); only the output sampling is
+batched, **not integration**. No step history is reset. The original `solve_ivp`
+path is still the default `state_storage="retained"`. Both modes retain the
+O(number of saved times) risk/bias arrays. No weight checkpoint API was added.
+
+In repeated measurements, d=512,rs=128,501 outputs used 642.2 MiB and 0.651 s
+originally, 637.7 MiB and 0.309 s with guarded risk but retained states, and
+93.8 MiB and 0.211 s with streaming. At d=2048,rs=512,21 outputs, streaming RK45
+used 278.5 MiB and 2.91 s, versus original 732.8 MiB and 3.70 s. Small 21-output
+runs show little or no streaming speed gain; e.g. d=256,rs=64 is essentially
+equal within measurement variation. Streaming is primarily a memory option.
+DOP853 retains more stage/interpolation workspace even when streaming.
+
+The covariance was already a vector. A new compact teacher API preserves its
+normalization exactly and removes the dense teacher from the Phase 1 runner.
+A separate dense-teacher/guarded-risk benchmark isolates this choice: at
+d=2048 it saves about 32 MiB in both width regimes. At smaller dimensions the
+memory benefit is modest and timing is noisy; no separate teacher speedup is
+claimed. The original dense model API remains available to legacy code.
+
+The 4 MiB block/sample targets bound one principal array, not the whole process.
+SciPy stages, interpolation coefficients, current/previous weights, RHS scratch,
+BLAS temporaries, imports and allocator retention still contribute to peak RSS.
+`retained_state_bytes=0` in streaming means no accumulated output weight array;
+it does **not** mean zero solver-state memory. Rejected step counts are unavailable.
+
+![Runtime and memory by dimension](../results/performance/numerics/figures/scaling.png)
+
+![Output-grid storage cost](../results/performance/numerics/figures/output_storage.png)
+
+## Orchestration, processing and existing parallelism
+
+The existing spawn pool and deterministic job order are preserved. A separate
+pipeline study measures four trajectories (101 outputs, T=2) with 1,2,4 workers.
+It includes pool startup, job serialization, result collection and shutdown.
+At d=32,rs=8, one worker takes 0.079 s while two take 0.790 s and four 0.929 s:
+startup dominates. At d=512,rs=128, serial takes 0.624 s; neither pool helps.
+At d=1024,rs=256, two workers improve 3.72 s to 3.52 s, while four take 3.90 s.
+Do not assume more workers help short studies. Longer jobs may amortize startup,
+but were not benchmarked here. Existing parallelism was not reimplemented.
+
+Summary/DataFrame processing takes roughly 0.007–0.013 s; CSV writing is also
+small. PNG/PDF plotting takes about 0.43–0.54 s for the two figures, dominating
+the smallest studies but becoming minor relative to larger simulations.
+All figure generation is outside numerical timing and outside accuracy checks.
+
+Worker jobs report their own peak RSS; the table gives parent peak RSS and the
+sum/max of worker high-water marks. These are **not simultaneous aggregate RSS**.
+They are conservative planning proxies and count shared pages per process.
+In the d=1024 four-worker case, reported worker peaks sum to about 2051 MiB,
+plus about 203 MiB parent peak. One worker's process peak is about 750 MiB.
+Serial parent and worker are the same process and must not be added together.
+No persistent pool, new parallel backend, or plotting optimization was adopted:
+the measured main numerical bottlenecks offered more useful gains.
+
+## Accuracy and adoption decisions
+
+Across both complete dimension/width regimes, guarded-risk, compact-teacher and
+streaming RK45 results differ from the archived implementation by at most
+6.67e-16 in risk and 1.34e-15 in bias mismatch. nfev and accepted-step differences
+are zero. These changes improve computational efficiency without changing the
+integration trajectory. Selecting dense risk with retained RK45 is bitwise equal
+to the archived solver on the regression cases.
+
+Across all 15 reference configurations, the worst RK45-versus-tight-DOP853
+reference differences are 1.37e-11 risk and 3.41e-11 bias. Tightening DOP853
+changes risk by at most 4.61e-11 and bias by 3.11e-10. These empirical reference
+uncertainties are well below the default-tolerance errors shown in the tables;
+comparisons at extremely small errors should respect this reference resolution.
+The risk oracle tests additionally use 70-digit Decimal arithmetic on rotated
+full-rank/rank-deficient almost-interpolating states, including perturbations
+1e-12 and risks around 1e-24. The raw trace formula fails tiny-risk tests;
+the guarded and residual implementations avoid that cancellation.
+
+![Runtime versus numerical accuracy](../results/performance/numerics/figures/runtime_accuracy.png)
+
+| Choice | Adopted? | Where useful / limitation |
+|---|---|---|
+| Guarded trace risk | Default | Large d with rs<d and risk away from cancellation; observed gains in both required regimes |
+| Residual blocks | Automatic fallback or explicit option | Near interpolation; forcing blocks avoids the wasted trace attempt; still O(d^2 rs) |
+| Compact teacher | Default in Phase 1 runner | O(d) storage; legacy dense model API preserved; largest benefit at large d |
+| Streaming sampled outputs | Optional | Large saved grids and/or weight matrices; modest speed gains, substantial memory savings; keep retained fallback |
+| DOP853 | Optional | Often faster at fixed small width, sometimes worse at large proportional width and at matched accuracy; benchmark both |
+| LSODA | Small systems only | Helpful for fast-bias stiffness; dense Jacobian prevents a large-state recommendation |
+| Looser tolerances | Not adopted | Faster trials can have much larger risk/bias error; defaults unchanged |
+| Smaller output grids | User choice | Reduce storage/evaluation cost; do not assume fewer internal steps |
+| Integration restarts/checkpoints | Not adopted | Would disturb adaptivity; the simpler sampling loop already gives meaningful memory savings |
+| More workers | Existing option retained | Helps only when work amortizes spawn/IPC costs and memory permits; four workers did not help the tested short studies |
+
+## Planning experiments up to d=8192
+
+The measured scaling runs stop at d=2048. **The following are array-size estimates,
+not d=8192 benchmarks or runtime forecasts.** Let n=d*rs+1. One state uses 8n bytes;
+the final retained output array uses 8nN bytes, with additional temporary blocks
+and concatenation during solve_ivp. RK45 stores 7n stage entries; DOP853 stores
+16n extended stage entries in the tested SciPy version. These are lower bounds
+on workspace, not peak-memory estimates.
+
+| d | rs | one state MiB | dense teacher MiB | 101 saved states MiB | RK45 stages MiB | DOP853 stages MiB |
+|---:|---:|---:|---:|---:|---:|---:|
+|2048|32|0.50|32|50.5|3.5|8|
+|2048|512|8|32|808|56|128|
+|8192|32|2|512|202|14|32|
+|8192|2048|128|512|12928|896|2048|
+
+For d=8192,rs=32, start with one BLAS thread and one worker, compact spectra,
+RK45 at the existing tolerances, and streaming for dense output grids. Begin
+with a short run, inspect nfev, fallback counts and process RSS, then validate
+risk **and bias** against tighter tolerances. The compact teacher alone avoids
+a 512 MiB logical dense array. Measured small-width gains support testing this
+regime, but no 8192 runtime is promised.
+
+For d=8192,rs=2048, a single weight state is 128 MiB, and 101 retained outputs
+alone require about 12.6 GiB. Solver/RHS workspaces add substantially more.
+Streaming removes the retained-output term but cannot remove O(d rs^2)
+arithmetic or O(d rs) states/stages. Proportional width remains cubic work in d;
+low-rank risk is not a cure for this regime. Start with one worker on a machine
+with ample measured memory headroom, a short grid, and verify resources before
+extending the horizon. Avoid LSODA/BDF/Radau with an unstructured dense Jacobian:
+at this size one Jacobian would require roughly 2 PiB, before factorization.
+No large-state implicit benchmark was attempted.
+
+## Reproduction, exact changes, verification and limits
+
+Environment: macOS 26.6.2 arm64, Python 3.13.15, NumPy 2.5.5, SciPy 1.18.1,
+Apple Accelerate BLAS. [Environment metadata](../results/performance/numerics/environment.json)
+records the installed versions and thread controls. All four BLAS/OpenMP thread
+environment variables are set to 1 before worker imports. Measurements use
+fresh subprocesses, three repetitions, fixed initial conditions, and sequential
+case execution. Process peaks come from getrusage (native arrays included).
+There are 426 measured records plus reference validations and the memory pilot.
+Some timings show OS variability, especially the dense-teacher d=512,rs=128
+case; raw repeats and min–max bands are retained rather than deleting outliers.
+
+```bash
+make test
+make demo
+make experiment CONFIG=configs/numerical_comparison.json WORKERS=1
+make benchmark-numerics BENCHMARK_DIR=results/performance/reproduction DIMENSIONS="256 512 1024 2048"
+make report-numerics BENCHMARK_DIR=results/performance/reproduction
+# Regenerate figures/tables from the committed measurements without rerunning ODEs:
+make report-numerics BENCHMARK_DIR=results/performance/numerics
+```
+
+Individual groups are available with `python -m scripts.benchmark_numerics --help`.
+The benchmark driver refuses existing output files, validates references before
+measuring, and has a five-minute timeout per child. Reference caches are local
+to the selected fresh output directory; use a new directory after code or
+dependency changes. Full-size cases were attempted only after bounded pilots.
+Pipeline memory can exceed 2 GiB across workers; run individual groups for a
+smaller budget. The report script reads saved data and never reruns simulations.
+
+Changes are confined to:
+
+- `src/risk.py`: trace identity, roundoff guard, residual blocks and dense fallback.
+- `src/dgps.py`: vector spectrum helper; existing dense API and normalization preserved.
+- `src/methods_optimized.py`: method selection, diagnostics and optional streaming;
+  the complete `low_rank_field` source is identical to Phase 1.
+- `src/experiment_config.py` and `src/experiments.py`: validated options, compact
+  teacher use, per-trajectory diagnostics CSV. Existing return types stay default.
+- Two new test files (57 new tests), benchmark/reference/report scripts, a numerical
+  comparison JSON, Make targets, documentation and measured artifacts.
+
+The original 87 tests remain unchanged. The final 144-test suite passes, including
+seed/parallel reproducibility, legacy workflows, rank floors, normalization,
+new options/replay/grouping, solver comparisons, cancellation/Decimal checks,
+streaming on sparse/dense/clustered grids, step counts and failure handling.
+No tolerances in the original tests or numerical defaults were weakened.
+
+
+CLI and artifact verification also completed:
+
+| Check | Result |
+|---|---|
+| `make demo` | Complete: 9 trajectories, 549 raw rows, 9 diagnostic rows, four PNG/PDF files |
+| `make demo-project3` | Complete: 21 finite risk outputs; final risk 0.214622 |
+| Numerical comparison JSON via `make experiment ... WORKERS=1` | Complete: four conditions, 164 raw rows, four diagnostic rows and four figures |
+| `make report-numerics` on committed results | Rebuilt all tables and six PNG/PDF benchmark figures without ODE runs; PNGs visually inspected |
+| Benchmark artifact audit | 426 records; all eight dimension/width pairs; all RK45 work-count comparisons equal; both CLI bundles complete |
+| Benchmark Make commands | Expanded with `make -n`; every underlying group was executed during the staged study, rather than rerunning the entire suite as one Make invocation |
+| Source preservation | Low-rank RHS source identical; original dense risk file and all original test files unchanged |
+
+
+Limits: these are short-horizon, single-seed timing studies (replicates measure
+runtime variability). They do not establish performance over all spectra,
+initializations or long-time convergence. Local ODE tolerances are not global
+observable-error guarantees. The guard is a conservative heuristic; use the
+blocked/dense options and convergence checks for delicate near-floor studies.
+The current maximum-time and full raw-result collection behavior remains;
+no resume, disk-backed risk stream, GPU backend, GUI, noncommuting model, online
+SGD or automatic scaling-law verification was added. The existing UI branch
+and original Project 3 repository were not modified.

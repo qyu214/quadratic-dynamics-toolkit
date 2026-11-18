@@ -1,0 +1,18 @@
+{
+  "study_id": "numerical_comparison",
+  "base": {
+    "d": 256, "r": 256, "rs": 32,
+    "alpha": 0.35, "beta": 0.35,
+    "time_max": 2.0, "n_time_points": 41,
+    "replicates": 1, "seed": 20261019,
+    "rtol": 1e-8, "atol": 1e-10
+  },
+  "conditions": [
+    {"label": "RK45 dense reference", "risk_evaluator": "dense"},
+    {"label": "RK45 guarded risk"},
+    {"label": "RK45 streaming", "state_storage": "stream"},
+    {"label": "DOP853 streaming", "method": "DOP853", "state_storage": "stream"}
+  ],
+  "workers": 1,
+  "plot_scales": ["linear", "loglog"]
+}

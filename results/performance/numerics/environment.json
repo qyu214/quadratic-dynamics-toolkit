@@ -1,0 +1,57 @@
+{
+  "platform": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+  "machine": "arm64",
+  "python": "3.13.15 (main, Aug  5 2026, 12:25:43) [Clang 21.0.0 (clang-2100.1.1.101)]",
+  "numpy": "2.5.5",
+  "scipy": "1.18.1",
+  "pandas": "3.1.1",
+  "matplotlib": "3.11.2",
+  "blas": {
+    "name": "accelerate",
+    "found": true,
+    "version": "unknown",
+    "detection method": "system",
+    "include directory": "unknown",
+    "lib directory": "unknown",
+    "openblas configuration": "unknown",
+    "pc file directory": "unknown"
+  },
+  "phase1_commit": "0a91e181f5ec12a85d2932534671461933f866ab",
+  "threads": {
+    "OPENBLAS_NUM_THREADS": "1",
+    "VECLIB_MAXIMUM_THREADS": "1",
+    "OMP_NUM_THREADS": "1",
+    "MKL_NUM_THREADS": "1"
+  },
+  "repeats": 3,
+  "timing_note": "wall clock in fresh child processes; imports excluded; medians reported",
+  "rss_note": "resource.getrusage process peak RSS, includes imports; not aggregate parallel RSS",
+  "source_commit_during_measurement": "22921d08184ae7f4e6b3ac1a49294b51a0b63b85",
+  "tracked_files_modified_during_measurement": true,
+  "final_implementation_commit": "8ab227d6db647646e1735b35fe683867d2f01162",
+  "benchmark_stage_commits": {
+    "baseline": "d214ee0",
+    "risk": "ea2dc01",
+    "solver_comparison": "22921d0",
+    "streaming": "28c28c6"
+  },
+  "source_sha256": {
+    "src/simulation.py": "cae0c42b8072309d1d2e7b993d9eb35303cee96ec24f12533f071db1cfc95fcc",
+    "src/experiment_config.py": "54ccc42f441b4b9cfc5aa4d0646ea59510807df6d3493d408d3bfe9d60abefae",
+    "src/metrics.py": "dcd03514c3d4f74e249f954f68c995a0ed0ac2ae998a4022b105063e027c96ce",
+    "src/methods_optimized.py": "52abf633a7a60af95e49e89f3706bb966e71d420d3eceb08fa2ad234c52de275",
+    "src/fixed_alpha_figures.py": "25b2ff83f05b9d64a47bf88f6fc0a2fb87acbd5d2e4eb138e1485de287459da8",
+    "src/methods.py": "eaed6a24b2f79a7bd2dab90a4eb35733f48615f1032d8daefa2553d5b839ed3c",
+    "src/__init__.py": "7e13d334788a9c3e8e72e9adb8d4cbe1fa71214f400590d0ab91b99c23311403",
+    "src/comparison.py": "292fe3bd205f01f5215aa96b0a6d28118f44ac47141946fbf1b8d5aafb25cd66",
+    "src/width_pilot_figures.py": "a53da202748b04c144a545b0216152e2a6bccf3b0ce995549564ce30905e9f39",
+    "src/experiments.py": "d2633b2a8306d243fa7a21d487e75678a3b91f08b209f4e5b9b246a1c24f6df8",
+    "src/figures.py": "05316e0718f0b61026138d9c45cb3e417bb66e66f2f6c66d4bb83064bb19bb5b",
+    "src/risk.py": "36636e9f6cf0391f6372ad5bd05d2c551790b4dc68ca6b8dfef54d0c2678c48e",
+    "src/dgps.py": "ac189334d05d999296fd7aeaf2a09cddb9919e2fe10b9f19704bde21a0c9fc94",
+    "src/analyze.py": "7b816b919e26a4747d54d7852c9e8c71437534b444bc3399676d82a057dbbfcc",
+    "scripts/_phase1_reference.py": "a41b192d09ca6178c2cfdc4990ef49d7a43d7afdc5a0b210649dc6ee6800fdef",
+    "scripts/benchmark_numerics.py": "452e6bb87900b66a4037aaadc3fdaac52ffc87832e8dc2dad2f7ca4aecc2d101",
+    "scripts/benchmark_pipeline.py": "b24960ac14e435431dfd1303d7e8f5ec88f91e68c80cb7903c0ede55ca8cf31e"
+  }
+}
