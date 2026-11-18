@@ -1,0 +1,61 @@
+{
+  "model": {
+    "d": 32,
+    "r": 8,
+    "rs": 4,
+    "alpha": 0.09999999999999998,
+    "beta": 0.6,
+    "initialization_std": "paper",
+    "bias_initialization": "normal",
+    "risk_evaluator": "auto"
+  },
+  "replicates": 16,
+  "horizon": 256,
+  "matrix_rates": [
+    0.011313708498984757,
+    0.016,
+    0.022627416997969524,
+    0.032
+  ],
+  "deltas": [
+    0.05,
+    0.2
+  ],
+  "bias_rate": "matrix_rate / delta",
+  "batch": 1,
+  "noise_std": 0.0,
+  "init_seed": 64101,
+  "data_seed": 64102,
+  "timing_seeds": [
+    64103,
+    64104
+  ],
+  "checkpoints": [
+    0,
+    1,
+    8,
+    32,
+    64,
+    128,
+    192,
+    255,
+    256
+  ],
+  "full_drift_rate": 0.022627416997969524,
+  "full_drift_replicates": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
+  "projected_limit": 120.0,
+  "wall_limit": 180.0,
+  "terminal": "prediction at N has no observed successor",
+  "time_average": "mean over post-update steps 1..N",
+  "uncertainty": "Pointwise approximate 95% paired t intervals on complete cohorts; paired binary differences bound the two discordance proportions at 97.5% each.",
+  "reliability": "unchanged N=256 joint success criterion in src.sgd_reliability"
+}

@@ -1,0 +1,29 @@
+{
+  "status": "complete",
+  "started": "2026-11-18T20:39:07.612018+00:00",
+  "code": {
+    "commit": "358d24d7ff700625cb6d43aa4cbf8b3c60778b47",
+    "tracked_files_modified": false
+  },
+  "python": "3.13.15",
+  "numpy": "2.5.5",
+  "scipy": "1.18.1",
+  "pandas": "3.1.1",
+  "platform": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+  "blas_threads": {
+    "OMP_NUM_THREADS": "1",
+    "MKL_NUM_THREADS": "1",
+    "OPENBLAS_NUM_THREADS": "1",
+    "VECLIB_MAXIMUM_THREADS": "1"
+  },
+  "timing_seconds_per_32_steps": [
+    0.012188334003440104,
+    0.0550950839970028
+  ],
+  "projected_seconds": 17.972918018698692,
+  "elapsed_seconds": 11.634557707991917,
+  "paths": 128,
+  "state_rows": 32896,
+  "checkpoint_rows": 1152,
+  "full_drift_rows": 4096
+}

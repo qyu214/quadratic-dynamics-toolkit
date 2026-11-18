@@ -128,6 +128,31 @@ def plot_risks(paths, out):
     fig.savefig(out/"risk_components.png", dpi=150)
 
 
+def plot_individual(paths, out):
+    """Fixed replicate 0 shows the fluctuations lost in a cohort mean."""
+    fig = Figure(figsize=(12, 5.3), layout="constrained")
+    FigureCanvasAgg(fig)
+    rates = sorted(paths.lr.unique())
+    axes = fig.subplots(2, len(rates), sharex=True, sharey="col")
+    for i, delta in enumerate(sorted(DELTA_COLORS)):
+        for j, rate in enumerate(rates):
+            ax = axes[i,j]
+            path = paths[(paths.replicate == 0) & (paths.delta == delta) & (paths.lr == rate)]
+            ax.fill_between(path.step, 0., path.feature_risk, color="#91bdc5", label="Feature risk")
+            ax.fill_between(path.step, path.feature_risk, path.population_risk, color="#ecc88d", label="Bias risk")
+            ax.plot(path.step, path.population_risk, lw=.7, color="#223343", label="Total risk")
+            ax.set_ylim(bottom=0.)
+            if i == 0:
+                ax.set_title(f"η = {rate:.5f}")
+            else:
+                ax.set_xlabel("Online updates")
+            if j == 0:
+                ax.set_ylabel(f"Risk, δ={delta:g}")
+    handles, labels = axes[0,0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc="outside upper center", ncol=3, frameon=False)
+    fig.savefig(out/"paired_example.png", dpi=150)
+
+
 def plot_checkpoints(checkpoints, out):
     fig = Figure(figsize=(12, 7.8), layout="constrained")
     FigureCanvasAgg(fig)
@@ -179,9 +204,9 @@ def plot_budgets(budgets, out):
 
 
 def run(source, out):
-    paths = pd.read_csv(source/"trajectories.csv.gz", float_precision="round_trip")
-    checkpoints = pd.read_csv(source/"checkpoints.csv.gz", float_precision="round_trip")
-    steps = pd.read_csv(source/"drift_steps.csv.gz", float_precision="round_trip")
+    paths = pd.read_csv(source/"trajectories.csv.gz")
+    checkpoints = pd.read_csv(source/"checkpoints.csv.gz")
+    steps = pd.read_csv(source/"drift_steps.csv.gz")
     out.mkdir(parents=True, exist_ok=False)
     diagnostics = path_diagnostics(paths, checkpoints)
     windows = future_windows(paths)
@@ -203,6 +228,7 @@ def run(source, out):
                                   **summarize(group[metric], 8)))
     pd.DataFrame(summaries).to_csv(out/"estimates.csv", index=False)
     plot_risks(paths, out)
+    plot_individual(paths, out)
     plot_checkpoints(checkpoints, out)
     plot_budgets(budgets, out)
 

@@ -1,0 +1,21 @@
+{
+  "paths": 128,
+  "finite_states": 32896,
+  "population_risk_and_mismatch": "identical to Explorer",
+  "maximum_absolute_discrepancies": {
+    "feature_risk": 5.551115123125783e-16,
+    "bias_risk": 1.7763568394002505e-15,
+    "trace_M": 6.661338147750939e-16,
+    "weight_gradient_energy": 2.1316282072803006e-14,
+    "bias_gradient_energy": 1.1368683772161603e-13,
+    "gradient_energy": 1.1368683772161603e-13
+  },
+  "maximum_scaled_discrepancies": {
+    "feature_risk": 5.551115123125783e-16,
+    "bias_risk": 6.664523868259753e-16,
+    "trace_M": 6.333190360992034e-16,
+    "weight_gradient_energy": 1.2212453270876722e-15,
+    "bias_gradient_energy": 3.898240751229995e-15,
+    "gradient_energy": 3.916249922811933e-15
+  }
+}
