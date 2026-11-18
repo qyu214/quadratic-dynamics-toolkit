@@ -252,7 +252,15 @@ def resolve(spec):
     except TypeError as exc:
         raise ValueError("Unknown search fields") from exc
     cfg["search"] = vars(settings).copy()
-    validate(_experiment(cfg,"tuning",settings.max_lr))
+    reference = validate(_experiment(cfg, "tuning", settings.max_lr))
+    # Pin the Explorer defaults for replay, leaving only trial-specific fields dynamic.
+    cfg["model"] = {key: value for key, value in reference["model"].items()
+                    if key not in ("seed", "replicates")}
+    trial_fields = {"label", "lr", "batch_size"}
+    if cfg["bias_lr_ratio"] is not None:
+        trial_fields.add("bias_lr")
+    cfg["optimizer"] = {key: value for key, value in reference["optimizers"][0].items()
+                        if key not in trial_fields}
     return cfg
 
 
@@ -260,7 +268,8 @@ def run_tuner(spec, output):
     cfg = resolve(spec)
     output = Path(output)
     output.mkdir(parents=True, exist_ok=False)
-    _save_json(output/"config.json",cfg)
+    _save_json(output/"input_config.json", spec)
+    _save_json(output/"config.json", cfg)
     settings = OptimizerConfig(**cfg["optimizer"])
     directions = {
         "sgd": "mini-batch average sample gradient",

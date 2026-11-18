@@ -176,3 +176,14 @@ def test_finite_excursions_count_in_complete_terminal_risk(tmp_path):
         path = pd.read_csv(out/row.bundle/"trajectories.csv")
         terminal = path.loc[path.samples == 2, "population_risk"]
         assert row.mean_risk == pytest.approx(terminal.mean())
+
+@pytest.mark.parametrize("linked", [True, False])
+def test_resolved_replay_pins_model_and_optimizer_defaults(linked):
+    spec = {"model": {"d": 8}, "optimizer": {"algorithm": "muon"}}
+    if linked:
+        spec["bias_lr_ratio"] = 20.
+    cfg = resolve(spec)
+    assert cfg["model"]["r"] == 8 and cfg["model"]["bias_initialization"] == "normal"
+    assert cfg["optimizer"]["shape_scale"] == "original" and cfg["optimizer"]["ns_steps"] == 5
+    assert ("bias_lr" in cfg["optimizer"]) == (not linked)
+    assert resolve(cfg) == cfg
