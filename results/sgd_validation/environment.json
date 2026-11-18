@@ -1,0 +1,106 @@
+{
+  "environment": {
+    "python": "3.13.15",
+    "platform": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "pandas": "3.1.1",
+    "matplotlib": "3.11.2"
+  },
+  "threads": {
+    "OPENBLAS_NUM_THREADS": "1",
+    "VECLIB_MAXIMUM_THREADS": "1",
+    "OMP_NUM_THREADS": "1",
+    "MKL_NUM_THREADS": "1"
+  },
+  "numerical_source": {
+    "commit": "fc1944cd9abd6bf2a5b5ca2628299e3a6f9cce08",
+    "tracked_files_modified": false
+  },
+  "base_commit": "0cbb423eec9681b9eb4b612812bd035857340e9a",
+  "baseline_suite": "228 passed in 33.27s",
+  "full_suite": "263 passed in 34.57s",
+  "new_tests": "35 passed in 1.46s",
+  "post_plot_style_integration_tests": "13 passed in 1.71s",
+  "gradient_sampling": {
+    "model": {
+      "alpha": 0.35,
+      "beta": 0.35,
+      "d": [
+        16,
+        32,
+        64
+      ],
+      "r": [
+        "d/2",
+        "d"
+      ],
+      "rs": "d/4",
+      "initialization_std": "paper",
+      "bias_initialization": "normal",
+      "seed": 20261118,
+      "replicate": 0
+    },
+    "noise_std": [
+      0.0,
+      0.5
+    ],
+    "covariate_rng": "PCG64 default_rng(450+d)",
+    "noise_rng": "PCG64 default_rng(550+d)",
+    "blocks": 256,
+    "batch_size": 512
+  },
+  "stability_sampling": {
+    "model": {
+      "alpha": 0.35,
+      "beta": 0.35,
+      "d": 16,
+      "r": 8,
+      "rs": 4,
+      "initialization_std": "paper",
+      "bias_initialization": "normal",
+      "seed": 20261118,
+      "delta": 0.05
+    },
+    "sgd_seed": 90210,
+    "noise_std": 0.0,
+    "learning_rates": [
+      0.001,
+      0.01,
+      0.05,
+      0.1,
+      0.2
+    ],
+    "batch_sizes": [
+      1,
+      32,
+      128
+    ],
+    "replicates": 4,
+    "time_horizon": 2,
+    "steps": "round(2/h)",
+    "save_every": "max(1, round(.04/h))",
+    "risk_evaluator": "auto"
+  },
+  "replay_check": "All six final standard comparison trajectory CSVs exactly match the preserved pilot",
+  "numerical_source_sha256": {
+    "src/__init__.py": "7e13d334788a9c3e8e72e9adb8d4cbe1fa71214f400590d0ab91b99c23311403",
+    "src/analyze.py": "7b816b919e26a4747d54d7852c9e8c71437534b444bc3399676d82a057dbbfcc",
+    "src/comparison.py": "6ab484c8d4a17ad648d2e1d671af57e94aa65a9bd247dfbd65f1f8e94f396b94",
+    "src/dgps.py": "ac189334d05d999296fd7aeaf2a09cddb9919e2fe10b9f19704bde21a0c9fc94",
+    "src/experiment_config.py": "50ed0f2cc878f3fcfc5c02c76c51a82d651050a66fbbb0a5ee27cdd3501dce8c",
+    "src/experiments.py": "d60c0398fb1e184ce81bee9fd32e02305d40356fbfbb9cfc4b0ee458210b47b7",
+    "src/figures.py": "05316e0718f0b61026138d9c45cb3e417bb66e66f2f6c66d4bb83064bb19bb5b",
+    "src/fixed_alpha_figures.py": "25b2ff83f05b9d64a47bf88f6fc0a2fb87acbd5d2e4eb138e1485de287459da8",
+    "src/methods.py": "eaed6a24b2f79a7bd2dab90a4eb35733f48615f1032d8daefa2553d5b839ed3c",
+    "src/methods_optimized.py": "52abf633a7a60af95e49e89f3706bb966e71d420d3eceb08fa2ad234c52de275",
+    "src/metrics.py": "dcd03514c3d4f74e249f954f68c995a0ed0ac2ae998a4022b105063e027c96ce",
+    "src/risk.py": "36636e9f6cf0391f6372ad5bd05d2c551790b4dc68ca6b8dfef54d0c2678c48e",
+    "src/sgd.py": "1aa3f1137a2601d9b2c713dc4fe31bf0c03b2eb1d4c941a079a1d45ed2f3b318",
+    "src/sgd_experiments.py": "5f324452f7e7ca7e8df41e06697cd75f6e0c3ed69ec014645a0ab596f3a3e096",
+    "src/simulation.py": "cae0c42b8072309d1d2e7b993d9eb35303cee96ec24f12533f071db1cfc95fcc",
+    "src/ui_support.py": "5f6a38964e87f79b636c100e908b40a186d153f654e54c5ea5df02ebf2903a29",
+    "src/width_pilot_figures.py": "a53da202748b04c144a545b0216152e2a6bccf3b0ce995549564ce30905e9f39"
+  },
+  "pip_check": "No broken requirements found"
+}

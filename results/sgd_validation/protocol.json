@@ -1,0 +1,17 @@
+{
+  "source": {
+    "commit": "fc1944cd9abd6bf2a5b5ca2628299e3a6f9cce08",
+    "tracked_files_modified": false
+  },
+  "gradient_blocks": 256,
+  "gradient_batch_size": 512,
+  "initialization_seed": 20261118,
+  "batch_seed": 90210,
+  "delta": 0.05,
+  "learning_rate_replicates": 16,
+  "noise_batch_replicates": 8,
+  "dimension_replicates": 4,
+  "stability_replicates": 4,
+  "gf_reference": "DOP853 rtol=1e-11 atol=1e-13, crosschecked with RK45",
+  "uncertainty": "empirical error bars are one MCSE across independent replicates"
+}

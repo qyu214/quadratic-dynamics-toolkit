@@ -9,38 +9,38 @@ solver. It does not alter them. The experimental entry point is
 
 Write `m = rs`, `Sigma = diag(i^(-beta))`, and
 
-\[
+$$
 B=\operatorname{diag}(i^{-\alpha}\mathbf1_{i\le r})/Z_r,
 \quad Z_r^2=\sum_{i=1}^{r}i^{-2(\alpha+\beta)}.
-\]
+$$
 
 Use the existing full student matrix `W` of shape `(d,m)`, trainable bias `b`,
 and the following fresh observations and prediction:
 
-\[
+$$
 x\sim N(0,\Sigma),\quad \epsilon\sim N(0,\sigma^2),\quad
 y=x^TBx-\operatorname{tr}(\Sigma B)+\epsilon,
 \quad f_{W,b}(x)=\|W^Tx\|^2/m-b.
-\]
+$$
 
 Noise is independent of covariates, initialization and previous samples.
 `noise_std` means **sigma**, not its variance. The teacher is centered using its
 known population trace, never a mini-batch estimate. Define
 
-\[
+$$
 G=WW^T/m,\quad A=G-B,\quad e=b-\operatorname{tr}(\Sigma G),\quad
 q=f-y=(x^TAx-\operatorname{tr}(\Sigma A))-e-\epsilon.
-\]
+$$
 
 The sample loss is `ell = q^2/2`. For Gaussian x, expansion of the fourth moment
 gives `Var(x^T A x) = 2 tr(A Sigma A Sigma)`. The centered quadratic, constant
 bias error and independent zero-mean noise have zero cross terms. Therefore
 
-\[
+$$
 \mathbb E[\ell]
 =\|\Sigma^{1/2}(G-B)\Sigma^{1/2}\|_F^2+e^2/2+\sigma^2/2
 =R(W,b)+\sigma^2/2.
-\]
+$$
 
 `R` is exactly the repository's main-text population excess-risk convention.
 The sample-loss factor is **1/2**, with no additional Appendix factor of 1/4.
@@ -53,32 +53,32 @@ tail sum; the corresponding noisy half-squared-loss floor adds sigma^2/2.
 
 For one observation,
 
-\[
+$$
 \nabla_W\ell=(2/m)q\,x(x^TW),\qquad \partial_b\ell=-q.
-\]
+$$
 
 For batch size n, the implementation uses the **mean**:
 
-\[
+$$
 \widehat{g}_W={2\over mn}X^T\operatorname{diag}(q)XW,
 \qquad \widehat{g}_b=-{1\over n}\sum_j q_j.
-\]
+$$
 
 All gradients are computed at the same pre-update W,b. No dense d-by-d Gram
 matrix is formed. Gaussian fourth moments also give
 
-\[
+$$
 \mathbb E[(x^TAx)xx^T]=2\Sigma A\Sigma+
 \operatorname{tr}(\Sigma A)\Sigma.
-\]
+$$
 
 Consequently `E[q xx^T] = 2 Sigma A Sigma - e Sigma`, so
 
-\[
+$$
 \mathbb E[\widehat{g}_W]={4\over m}\Sigma A\Sigma W
 -{2e\over m}\Sigma W=\nabla_W R,\qquad
 \mathbb E[\widehat{g}_b]=e=\partial_bR.
-\]
+$$
 
 These expectations are conditional on the current state. Fresh independent
 batches make the gradient error a martingale difference. Independent observation
@@ -89,10 +89,10 @@ noise changes variance, not the population drift or teacher normalization.
 The existing GF is `W'=-m grad_W R`, `b'=-grad_b R/delta`. Define the configurable
 `learning_rate = h` as an increment of **GF time** and update
 
-\[
+$$
 W_{k+1}=W_k-hm\widehat{g}_{W,k},\qquad
 b_{k+1}=b_k-(h/\delta)\widehat{g}_{b,k},\qquad t_k=kh.
-\]
+$$
 
 Thus the actual weight and bias learning rates are h*m and h/delta, respectively.
 The mean increment at a fixed state is the explicit Euler increment of the

@@ -1,0 +1,17 @@
+{
+  "study_id": "sgd_dimension_32",
+  "model": {
+    "d": 32,
+    "r": 16,
+    "rs": 8,
+    "seed": 20261118,
+    "replicates": 4
+  },
+  "sgd": [
+    {
+      "label": "SGD h=0.001, batch=128",
+      "steps": 2000,
+      "save_every": 40
+    }
+  ]
+}

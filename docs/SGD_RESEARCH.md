@@ -19,12 +19,12 @@ experimental; these results do not establish long-time or large-d stability.
 `f(x)=||W.T x||^2/rs-b`, centered quadratic teacher response y and independent
 Gaussian noise of standard deviation sigma, the sample loss is
 
-\[
+$$
 \ell=\tfrac12(f(x)-y)^2,\quad
 \mathbb E\ell=R(W,b)+\sigma^2/2,
 \quad \nabla_W\ell=\tfrac{2}{r_s}(f-y)x(x^TW),\quad
 \partial_b\ell=-(f-y).
-\]
+$$
 
 The mini-batch mean gradient is unbiased for the existing population gradient,
 including rank-deficient teachers. Updates are `W -= h*rs*grad_W` and
