@@ -6,3 +6,4 @@ __pycache__/
 *.egg-info/
 # Raw generated data may be large; this starter tracks small pilot outputs only.
 results/experiments/
+results/sgd/
