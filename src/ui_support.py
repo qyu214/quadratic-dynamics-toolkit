@@ -1,6 +1,7 @@
 """Small Streamlit-independent adapters around the Phase 1 backend."""
 from dataclasses import dataclass
 from datetime import datetime, timezone
+from decimal import Decimal, InvalidOperation
 from io import BytesIO
 import json
 import math
@@ -30,16 +31,20 @@ def parameter_value(name, value):
         return str(value).strip()
     if name == "initialization_std" and str(value).strip() == "paper":
         return "paper"
+    if name in INTEGER_FIELDS:
+        try:
+            number = Decimal(str(value))
+        except InvalidOperation as exc:
+            raise ValueError(f"{name} needs an integer") from exc
+        if not number.is_finite() or number != number.to_integral_value():
+            raise ValueError(f"{name} needs an integer, not {value}")
+        return int(number)
     try:
         number = float(value)
     except (ValueError, TypeError) as exc:
         raise ValueError(f"{name} needs a number") from exc
     if isinstance(value, bool) or not math.isfinite(number):
         raise ValueError(f"{name} needs a finite number")
-    if name in INTEGER_FIELDS:
-        if not number.is_integer():
-            raise ValueError(f"{name} needs an integer, not {value}")
-        return int(number)
     return number
 
 
@@ -94,6 +99,8 @@ def workload(experiment):
     reasons = []
     if trajectories > 24:
         reasons.append(f"{trajectories} trajectories")
+    if experiment.workers > 4:
+        reasons.append("many worker processes")
     if any(c.d >= 256 or c.d * c.rs >= 16384 for c in configs):
         reasons.append("large student matrices")
     if any(c.time_max > 160 for c in configs):

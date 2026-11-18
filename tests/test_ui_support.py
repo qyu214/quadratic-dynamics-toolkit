@@ -40,6 +40,10 @@ def test_sweep_parsing(parameter, values, expected):
     assert [getattr(c.config, parameter) for c in cfg.conditions] == expected
 
 
+def test_large_integer_seed_is_not_rounded_through_float():
+    assert ui.sweep_values("seed", "9007199254740993") == [9007199254740993]
+
+
 @pytest.mark.parametrize("mode,options", [
     ("Custom comparison", {"table": pd.DataFrame()}),
     ("Custom comparison", {"table": pd.DataFrame([{"r": 2.5}])}),
@@ -62,6 +66,8 @@ def test_workload_warning_before_large_runs():
     large = ui.build_experiment({**small_base(), "d": 256, "replicates": 25}, "Single simulation")
     trajectories, rows, reasons = ui.workload(large)
     assert trajectories == 25 and rows == 125 and reasons
+    many_workers = ui.build_experiment(small_base(), "Single simulation", workers=8)
+    assert "many worker processes" in ui.workload(many_workers)[2]
 
 
 @pytest.mark.parametrize("mode,options", [
