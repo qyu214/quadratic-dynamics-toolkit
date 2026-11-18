@@ -16,9 +16,19 @@ from .optimizers import OptimizerConfig
 ROOT = Path(__file__).resolve().parents[1]
 RESULTS = ROOT / "results/optimizers"
 PILOT = ROOT / "results/optimizer_pilot"
+CENTERING_PILOT = ROOT / "results/optimizer_centering_study"
 ALGORITHMS = {"SGD": "sgd", "Momentum SGD": "momentum", "Exact polar": "polar",
               "Polynomial Muon": "muon"}
+MODES = {"trainable_bias": "Trainable Bias", "exact_centering": "Exact Centering",
+         "oracle_recentered": "Oracle Recentered (advanced diagnostic)"}
+INITIALIZATIONS = {"normal": "Random normal", "balanced": "Population-centering value", "zero": "Zero"}
+CENTERING_ARMS = {"Trainable Bias · random normal": ("trainable_bias", "normal"),
+                  "Trainable Bias · balanced": ("trainable_bias", "balanced"),
+                  "Exact Centering": ("exact_centering", None),
+                  "Oracle Recentered (advanced diagnostic)": ("oracle_recentered", None),
+                  "Trainable Bias · zero": ("trainable_bias", "zero")}
 METRICS = {"Population risk": "population_risk", "Risk minus floor": "gap_to_floor",
+           "Feature risk": "feature_risk", "Bias risk (½ mismatch²)": "bias_risk",
            "Scalar bias": "bias", "Signed bias mismatch": "bias_mismatch", "Elapsed seconds": "elapsed_seconds"}
 BUNDLE_FILES = ("config.json", "resolved_config.json", "metadata.json", "trajectories.csv",
                 "summary.csv", "runs.csv", "paired_endpoints.csv")
@@ -48,7 +58,7 @@ def adopt(path):
 def reopen():
     with st.sidebar.expander("Open an optimizer run"):
         choices = {}
-        for root in (RESULTS, PILOT):
+        for root in (RESULTS, PILOT, CENTERING_PILOT):
             for meta in sorted(root.glob("*/metadata.json"), reverse=True):
                 choices[f"{root.name}/{meta.parent.name}"] = meta.parent
         if choices:
@@ -62,7 +72,7 @@ def reopen():
             st.caption("Saved optimizer experiments appear here.")
 
 
-def model_controls():
+def model_controls(compare_centering):
     with st.sidebar:
         st.header("Teacher and student")
         a, b = st.columns(2)
@@ -73,25 +83,32 @@ def model_controls():
         model["r"] = a.number_input("Teacher rank", 1, value=8, key="ox_r")
         model["rs"] = b.number_input("Student width", 1, value=4, key="ox_rs")
         model["replicates"] = st.number_input("Paired replicates", 1, value=4, key="ox_reps")
+        if not compare_centering:
+            model["centering_mode"] = st.selectbox("Centering mode", list(MODES), format_func=MODES.get,
+                                                    key="ox_centering")
         with st.expander("Initialization and sampling"):
             model["seed"] = st.number_input("Initialization seed", 0, value=20261118, key="ox_seed")
             init = st.selectbox("Initial weight scale", ["Paper", "Custom"], key="ox_init")
             model["initialization_std"] = ("paper" if init == "Paper" else
                 st.number_input("Initial Gaussian standard deviation", 1e-10, value=.1, format="%.6g", key="ox_std"))
-            model["bias_initialization"] = st.selectbox("Initial bias", ["normal", "zero"], key="ox_bias_init")
+            if model.get("centering_mode") == "trainable_bias":
+                model["bias_initialization"] = st.selectbox("Initial bias", list(INITIALIZATIONS),
+                    format_func=INITIALIZATIONS.get, key="ox_bias_init",
+                    help="Balanced initialization sets b₀ to the population mean at W₀. The scalar then trains normally.")
             data_seed = st.number_input("Data seed", 0, value=90210, key="ox_data_seed")
             noise = st.number_input("Observation noise standard deviation", 0., value=0., key="ox_noise")
     return dict(model=model, data_seed=data_seed, noise_std=noise)
 
 
-def optimizer_controls(label, expanded):
+def optimizer_controls(label, expanded, trains_bias):
     algorithm = ALGORITHMS[label]
     prefix = f"ox_{algorithm}_"
     with st.expander(label, expanded=expanded):
         defaults = OptimizerConfig(algorithm=algorithm).to_dict()
         defaults["lr"] = {"sgd": .04, "momentum": .01, "polar": .02, "muon": .02}[algorithm]
         if algorithm == "muon":
-            preset = st.selectbox("Starting settings", ["Controlled comparison", "PyTorch matrix + auxiliary Adam"],
+            reference = "PyTorch matrix + auxiliary Adam" if trains_bias else "PyTorch matrix settings"
+            preset = st.selectbox("Starting settings", ["Controlled comparison", reference],
                                   key=prefix+"preset")
             if preset != "Controlled comparison":
                 defaults = OptimizerConfig.reference_preset().to_dict()
@@ -120,11 +137,12 @@ def optimizer_controls(label, expanded):
             precision = ["float64", "torch_bf16"]
             entry["precision"] = b.selectbox("Polynomial arithmetic", precision, index=precision.index(defaults["precision"]),
                                              key=prefix+"precision", help="BF16 uses the pinned optional PyTorch dependency.")
-        a, b = st.columns(2)
-        entry["bias_rule"] = a.selectbox("Scalar bias update", ["sgd", "adam"],
-                                         index=int(defaults["bias_rule"] == "adam"), key=prefix+"bias_rule")
-        entry["bias_lr"] = b.number_input("Bias learning rate", 0., value=defaults["bias_lr"], format="%.6g",
-                                         step=.001, key=prefix+"bias_lr")
+        if trains_bias:
+            a, b = st.columns(2)
+            entry["bias_rule"] = a.selectbox("Scalar bias update", ["sgd", "adam"],
+                                             index=int(defaults["bias_rule"] == "adam"), key=prefix+"bias_rule")
+            entry["bias_lr"] = b.number_input("Bias learning rate", 0., value=defaults["bias_lr"], format="%.6g",
+                                             step=.001, key=prefix+"bias_lr")
     return entry
 
 
@@ -147,23 +165,169 @@ def sweep(entry):
     return [{**entry, field: v, "label": f"{entry['label']} · {field}={v}"} for v in values]
 
 
+def compare_centering_entries(entry, arms, rate_text):
+    if len(arms) < 2:
+        raise ValueError("Select at least two centering conditions to compare.")
+    if rate_text.strip():
+        try:
+            rates = [float(token.strip()) for token in rate_text.split(",")]
+        except ValueError as exc:
+            raise ValueError("Enter comma-separated matrix learning rates.") from exc
+    else:
+        rates = [entry["lr"]]
+    if len(set(rates)) != len(rates) or not all(np.isfinite(r) and r >= 0 for r in rates):
+        raise ValueError("Matrix learning rates must be distinct, finite and nonnegative.")
+    conditions = []
+    for arm in arms:
+        mode, initialization = CENTERING_ARMS[arm]
+        settings = {**entry, "centering_mode": mode}
+        if initialization is None:
+            settings.pop("bias_rule", None)
+            settings.pop("bias_lr", None)
+        else:
+            settings["bias_initialization"] = initialization
+        for rate in rates:
+            label = f"{entry['label']} · {arm}"
+            if len(rates) > 1:
+                label += f" · η={rate}"
+            conditions.append({**settings, "lr": rate, "label": label})
+    return conditions
+
+
+def effective_mode(config, entry):
+    return entry.get("centering_mode", config["model"].get("centering_mode", "trainable_bias"))
+
+
 def plot_results(run, metric, axis, intervals, show_floor):
     fig = Figure(figsize=(8, 4.3), layout="constrained")
     ax = fig.subplots()
+    entries = {e["label"]: e for e in run["config"]["optimizers"]}
     for label, group in run["summary"].groupby("label", sort=False):
+        trains_bias = effective_mode(run["config"], entries[label]) == "trainable_bias"
+        if metric == "bias" and not trains_bias:
+            continue
+        legend = label
+        if metric in ("bias_risk", "bias_mismatch"):
+            legend += " (learned)" if trains_bias else " (imposed zero)"
         x = group[axis].to_numpy()
-        line, = ax.plot(x, group[metric+"_mean"], label=label, lw=1.8)
+        line, = ax.plot(x, group[metric+"_mean"], label=legend, lw=1.8)
         if intervals:
             ax.fill_between(x, group[metric+"_low"], group[metric+"_high"], color=line.get_color(), alpha=.16)
-    if show_floor and metric in ("population_risk", "gap_to_floor"):
-        ax.axhline(run["floor"] if metric == "population_risk" else 0., color=".35", ls=":", label="Rank floor")
+    if show_floor and metric in ("population_risk", "feature_risk", "gap_to_floor"):
+        ax.axhline(0. if metric == "gap_to_floor" else run["floor"], color=".35", ls=":", label="Rank floor")
     ax.set(xlabel="Optimizer steps" if axis == "step" else "Fresh samples processed",
            ylabel=next(name for name, value in METRICS.items() if value == metric))
     ax.grid(alpha=.18)
     ax.legend(fontsize=8)
+    return figure_png(fig)
+
+
+def figure_png(fig):
     buf = BytesIO()
     fig.savefig(buf, format="png", dpi=150)
     return buf.getvalue()
+
+
+def plot_stability(run):
+    names = {"bounded_finite": ("Bounded finite", "#447d70"), "exploding_finite": ("Exploding finite", "#d28a36"),
+             "nonfinite": ("Nonfinite", "#b24b4b"), "numerical_failure": ("Numerical failure", "#776494")}
+    counts = run["runs"].groupby(["label", "status"], sort=False).size().unstack(fill_value=0)
+    counts = counts.reindex([e["label"] for e in run["config"]["optimizers"]])
+    fig = Figure(figsize=(8, max(3, .30*len(counts)+1.6)), layout="constrained")
+    ax = fig.subplots()
+    left = np.zeros(len(counts))
+    for status, (label, color) in names.items():
+        if status in counts:
+            fractions = counts[status].to_numpy() / run["config"]["model"]["replicates"]
+            ax.barh(counts.index, fractions, left=left, color=color, label=label)
+            left += fractions
+    ax.invert_yaxis()
+    ax.set(xlim=(0, 1), xlabel="Fraction of planned replicates")
+    ax.legend(loc="upper center", bbox_to_anchor=(.5, -.18), ncols=2, fontsize=8)
+    return figure_png(fig)
+
+
+def sensitivity_series(run):
+    """Group endpoints only when all effective settings other than matrix rate agree."""
+    endpoints = run["summary"].sort_values("step").groupby("label", sort=False).tail(1).set_index("label")
+    groups = {}
+    for entry in run["config"]["optimizers"]:
+        mode = effective_mode(run["config"], entry)
+        settings = {k: v for k, v in entry.items() if k not in ("label", "lr")}
+        settings["centering_mode"] = mode
+        if mode == "trainable_bias":
+            settings.setdefault("bias_initialization", run["config"]["model"].get("bias_initialization", "normal"))
+        else:
+            for key in ("bias_initialization", "bias_rule", "bias_lr"):
+                settings.pop(key, None)
+        signature = tuple(sorted(settings.items()))
+        groups.setdefault(signature, []).append((entry["label"], entry["lr"]))
+    names = {value: name for name, value in ALGORITHMS.items()}
+    series = []
+    for signature, points in groups.items():
+        settings = dict(signature)
+        algo, mode = settings["algorithm"], settings["centering_mode"]
+        arm = MODES[mode].split(" (")[0]
+        if mode == "trainable_bias":
+            arm += f" ({settings['bias_initialization']})"
+        title = f"{names.get(algo, algo)} · {arm}"
+        # Distinguish a sweep of e.g. batch size from a matrix-rate sweep.
+        peers = [dict(s) for s in groups if dict(s)["algorithm"] == algo and
+                 dict(s)["centering_mode"] == mode and
+                 dict(s).get("bias_initialization") == settings.get("bias_initialization")]
+        for key, value in settings.items():
+            if any(p.get(key) != value for p in peers):
+                title += f" · {key}={value}"
+        labels, rates = zip(*points)
+        frame = endpoints.loc[list(labels)].assign(matrix_rate=rates).sort_values("matrix_rate")
+        series.append((title, frame))
+    return series
+
+
+def plot_sensitivity(run, metric, intervals):
+    fig = Figure(figsize=(8, 4.3), layout="constrained")
+    ax = fig.subplots()
+    for label, points in sensitivity_series(run):
+        rates = points.matrix_rate.to_numpy()
+        style = "none" if points.matrix_rate.duplicated().any() else "-"
+        line, = ax.plot(rates, points[metric+"_mean"], lw=1.4, linestyle=style, marker="o", ms=4, label=label)
+        if intervals:
+            ax.vlines(rates, points[metric+"_low"], points[metric+"_high"], color=line.get_color(), lw=1.1)
+        missing = points.n_available < points.n_planned
+        if missing.any():
+            ax.plot(rates[missing], [.025]*missing.sum(), transform=ax.get_xaxis_transform(),
+                    marker="x", linestyle="none", color=line.get_color())
+    ax.set(xlabel="Matrix learning rate", ylabel="Final "+next(k.lower() for k,v in METRICS.items() if v == metric))
+    ax.grid(alpha=.18)
+    ax.legend(fontsize=8)
+    return figure_png(fig)
+
+
+def plot_selection(run, view):
+    entries = run["config"]["optimizers"]
+    if len(entries) <= 8:
+        return run
+    with st.expander("Plot filters", expanded=True):
+        a, b = st.columns(2)
+        algorithms = list(dict.fromkeys(e["algorithm"] for e in entries))
+        names = {value: name for name, value in ALGORITHMS.items()}
+        chosen = a.selectbox("Show optimizer", ["all", *algorithms],
+                            format_func=lambda s: names.get(s, "All optimizers"),
+                            index=1 if len(entries) > 12 else 0, key="ox_show_algorithm")
+        selected = [e for e in entries if chosen == "all" or e["algorithm"] == chosen]
+        rates = sorted({e["lr"] for e in selected})
+        if view != "Learning-rate sensitivity" and len(rates) > 1:
+            default = 1+len(rates)//2 if view == "Trajectories" and len(selected) > 8 else 0
+            rate = b.selectbox("Show matrix rate", ["all", *rates], index=default,
+                               format_func=lambda s: "All rates" if s == "all" else str(s),
+                               key="ox_show_rate_"+view)
+            if rate != "all":
+                selected = [e for e in selected if e["lr"] == rate]
+        st.caption(f"Plot shows {len(selected)} of {len(entries)} conditions. Downloads include the complete run.")
+    labels = {e["label"] for e in selected}
+    return {**run, "config": {**run["config"], "optimizers": selected},
+            "runs": run["runs"][run["runs"].label.isin(labels)],
+            "summary": run["summary"][run["summary"].label.isin(labels)]}
 
 
 def show_results(draft):
@@ -174,23 +338,47 @@ def show_results(draft):
     st.caption(str(run["path"]))
     if draft != run["config"]:
         st.info("Current controls differ from the displayed experiment.")
-    a, b = st.columns(2)
-    available = [name for name, field in METRICS.items() if field+"_mean" in run["summary"]]
-    metric = METRICS[a.selectbox("Quantity", available, key="ox_metric")]
-    axes = {"Optimizer steps": "step", "Samples processed": "samples"}
-    axis_name = b.radio("Horizontal axis", axes.keys(), index=int(run["config"]["protocol"] == "samples"),
-                        horizontal=True, key="ox_axis_"+run["config"]["protocol"])
-    a, b = st.columns(2)
-    intervals = a.checkbox("Show 95% intervals", value=True, key="ox_ci")
-    floor = b.checkbox("Show rank floor", value=True, key="ox_floor",
-                       disabled=metric not in ("population_risk", "gap_to_floor"))
-    png = plot_results(run, metric, axes[axis_name], intervals, floor)
+    view = st.radio("Result view", ["Trajectories", "Stability", "Learning-rate sensitivity"],
+                    horizontal=True, key="ox_view")
+    shown = plot_selection(run, view)
+    mode_set = {effective_mode(shown["config"], e) for e in shown["config"]["optimizers"]}
+    if mode_set - {"trainable_bias"}:
+        st.caption("Exact Centering and Oracle Recentered enforce zero bias mismatch at every step. "
+                   "A trainable bias learns its centering and can move away from a balanced start.")
+    if view == "Stability":
+        png = plot_stability(shown)
+        filename = "stability.png"
+    else:
+        a, b = st.columns(2)
+        available = [name for name, field in METRICS.items() if field+"_mean" in run["summary"]]
+        if "trainable_bias" not in mode_set and "Scalar bias" in available:
+            available.remove("Scalar bias")
+        if view == "Learning-rate sensitivity":
+            risk_names = [s for s in available if METRICS[s] in ("population_risk", "feature_risk", "bias_risk")]
+            metric = METRICS[a.selectbox("Endpoint quantity", risk_names, key="ox_rate_metric")]
+            intervals = b.checkbox("Show 95% intervals", value=True, key="ox_rate_ci")
+            png = plot_sensitivity(shown, metric, intervals)
+            filename = f"{metric}_by_matrix_rate.png"
+            st.caption("Points are complete-cohort means at the planned endpoint. "
+                       "A cross at the bottom marks a rate with missing endpoints. "
+                       "Each curve holds the other optimizer and model settings fixed.")
+        else:
+            metric = METRICS[a.selectbox("Quantity", available, key="ox_metric")]
+            axes = {"Optimizer steps": "step", "Samples processed": "samples"}
+            axis_name = b.radio("Horizontal axis", axes.keys(), index=int(run["config"]["protocol"] == "samples"),
+                                horizontal=True, key="ox_axis_"+run["config"]["protocol"])
+            a, b = st.columns(2)
+            intervals = a.checkbox("Show 95% intervals", value=True, key="ox_ci")
+            floor = b.checkbox("Show rank floor", value=True, key="ox_floor",
+                               disabled=metric not in ("population_risk", "feature_risk", "gap_to_floor"))
+            png = plot_results(shown, metric, axes[axis_name], intervals, floor)
+            filename = f"{metric}_{axes[axis_name]}.png"
     st.image(png)
-    st.download_button("Download displayed figure", png, f"{metric}_{axes[axis_name]}.png",
+    st.download_button("Download displayed figure", png, filename,
                        "image/png", key="ox_png", on_click="ignore")
-    st.caption("Means and pointwise 95% t intervals use paired initializations and data streams. "
-               "Missing replicates suppress the cohort mean. One replicate has no interval. "
-               "Runtime includes sampling, updates and exact risk evaluation.")
+    if view != "Stability":
+        st.caption("Means use all planned replicates. Pointwise 95% t intervals use independent replicate IDs. "
+                   "Runtime includes sampling, updates and exact risk evaluation.")
     outcomes = run["runs"].groupby(["label", "status"], sort=False).size().unstack(fill_value=0)
     st.subheader("Trajectory outcomes")
     st.dataframe(outcomes, width="stretch")
@@ -225,15 +413,28 @@ def show_results(draft):
 
 def explorer():
     st.title("Optimizer Explorer")
-    common = model_controls()
+    mode = st.radio("Experiment mode", ["Single optimizer", "Compare optimizers", "Parameter sweep",
+                                        "Compare centering modes"],
+                    horizontal=True, key="ox_mode")
+    comparing = mode == "Compare centering modes"
+    common = model_controls(comparing)
     reopen()
     common["study_id"] = st.text_input("Experiment name", "optimizer_exploration", key="ox_study")
-    mode = st.radio("Experiment mode", ["Single optimizer", "Compare optimizers", "Parameter sweep"],
-                    horizontal=True, key="ox_mode")
     if mode == "Compare optimizers":
         selected = st.multiselect("Optimizers", list(ALGORITHMS), default=list(ALGORITHMS), key="ox_multiple")
     else:
         selected = [st.selectbox("Optimizer", list(ALGORITHMS), key="ox_single")]
+    if comparing:
+        arms = st.multiselect("Centering conditions", list(CENTERING_ARMS), default=list(CENTERING_ARMS)[:3],
+                              key="ox_center_arms")
+        trains_bias = any(CENTERING_ARMS[arm][0] == "trainable_bias" for arm in arms)
+        st.caption("Conditions share initial weights, fresh samples, and matrix optimizer settings. "
+                   "Scalar settings apply to the trainable-bias conditions.")
+    else:
+        trains_bias = common["model"]["centering_mode"] == "trainable_bias"
+    if comparing or not trains_bias:
+        st.caption("Exact Centering differentiates the population trace. Oracle Recentered holds it fixed "
+                   "when differentiating the same centered prediction.")
     a, b, c = st.columns(3)
     protocol = a.radio("Training budget", ["Fixed steps", "Fixed samples"], key="ox_protocol")
     common["protocol"] = "steps" if protocol == "Fixed steps" else "samples"
@@ -241,17 +442,26 @@ def explorer():
                                       value=64 if protocol == "Fixed steps" else 2048,
                                       key="ox_budget_"+common["protocol"])
     common["save_every"] = c.number_input("Save every k steps", 1, value=4, key="ox_save")
-    entries = [optimizer_controls(label, expanded=mode != "Compare optimizers") for label in selected]
+    entries = [optimizer_controls(label, expanded=mode != "Compare optimizers", trains_bias=trains_bias)
+               for label in selected]
     resolved = None
     try:
         if mode == "Parameter sweep":
             entries = sweep(entries[0])
+        elif comparing:
+            rate_text = st.text_input("Matrix learning rates (optional)", key="ox_center_rates",
+                                      help="Enter a comma-separated grid, or leave blank to use the optimizer's matrix rate.")
+            entries = compare_centering_entries(entries[0], arms, rate_text)
         resolved = backend.validate({**common, "optimizers": entries})
     except ValueError as exc:
         st.error(str(exc))
     allowed = resolved is not None
     if resolved:
         settings = pd.DataFrame(entries)
+        if not comparing:
+            settings["centering_mode"] = common["model"]["centering_mode"]
+            if trains_bias:
+                settings["bias_initialization"] = common["model"]["bias_initialization"]
         settings["steps"] = [backend.planned_steps(resolved, n) for n in settings.batch_size]
         settings["samples"] = settings.steps * settings.batch_size
         trajectories = len(entries)*resolved["model"]["replicates"]
