@@ -103,3 +103,25 @@ def test_aggregate_residual_observation_unit_is_replicate():
     avg = summary[(summary.step == "path_average") & (summary.component == "total")].iloc[0]
     assert avg.n_pairs == 3
     assert avg.mean_residual == pytest.approx(1.)
+
+
+def test_bias_intervention_at_a_common_state_changes_only_immediate_bias_drift():
+    _, (fast_path, fast_checks, _, _) = reference_and_observed(.016, .05)
+    _, (slow_path, slow_checks, _, _) = reference_and_observed(.016, .2)
+    fast, slow = fast_checks[0], slow_checks[0]
+    assert fast["conditional_feature_drift"] == pytest.approx(slow["conditional_feature_drift"])
+    assert fast["alternate_total_drift"] == slow["conditional_total_drift"]
+    assert slow["alternate_bias_drift"] == pytest.approx(fast["conditional_bias_drift"])
+    assert fast_path[1]["feature_risk"] == slow_path[1]["feature_risk"]
+    assert fast_path[1]["bias_risk"] != slow_path[1]["bias_risk"]
+
+
+def test_unrepresentable_diagnostic_does_not_stop_finite_sgd(monkeypatch):
+    def unavailable(*args, **kwargs):
+        raise FloatingPointError("unrepresentable prediction")
+
+    monkeypatch.setattr(study, "forecast", unavailable)
+    (truth, _), (states, checkpoints, full, run) = reference_and_observed(.016, .05)
+    assert run["complete"] and len(states) == len(truth)
+    assert all(item["drift_status"] == "unrepresentable" for item in checkpoints + full)
+    assert all(item["next_available"] for item in full)
