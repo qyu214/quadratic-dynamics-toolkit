@@ -75,13 +75,17 @@ def comparison_rows(table):
 
 
 def build_experiment(base, mode, *, study_id="research", workers=1,
-                     parameter="beta", values="0.2, 0.35, 0.6", table=None):
+                     parameter="beta", values="0.2, 0.35, 0.6", table=None,
+                     relation="alpha+beta", c=0.7):
     spec = {"study_id": study_id, "base": dict(base), "workers": workers,
             "plot_scales": ["linear", "loglog"]}
     if mode == "Single simulation":
         spec["conditions"] = [{"label": "Simulation"}]
     elif mode == "Single-parameter sweep":
         spec["sweep"] = {"parameter": parameter, "values": sweep_values(parameter, values)}
+    elif mode == "Constrained sweep":
+        spec["constrained_sweep"] = {"relation": relation, "c": c,
+                                     "beta_values": sweep_values("beta", values)}
     elif mode == "Custom comparison":
         if table is None:
             raise ValueError("Add at least one comparison condition")
@@ -138,6 +142,8 @@ def load_run(path):
         raise ValueError("This run is incomplete or failed; select a completed run")
     names = ["config.json", "resolved_config.json", "conditions.json", "metadata.json",
              "trajectories.csv", "summary.csv", "endpoints.csv"]
+    if (path / "solver_diagnostics.csv").exists():
+        names.append("solver_diagnostics.csv")
     names += [str(p.relative_to(path)) for p in sorted((path / "figures").glob("learning_curves_*.*"))]
     files = {name: (path / name).read_bytes() for name in names}
     # Preserve float round trips, especially gaps close to the floor. Empty

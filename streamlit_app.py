@@ -6,19 +6,22 @@ import pandas as pd
 import streamlit as st
 
 from src import ui_support as ui
+from src.experiment_config import CONSTRAINT_WEIGHTS
 
 
 st.set_page_config(page_title="Quadratic Dynamics", page_icon="📈", layout="wide")
 
 
-def shared_settings():
+def shared_settings(constrained=False):
     base = dict(ui.DEFAULTS)
     with st.sidebar:
         st.header("Shared settings")
         st.caption("Used by every condition unless overridden in the comparison table.")
         pair = st.columns(2)
-        base["alpha"] = pair[0].number_input("Teacher decay α", min_value=0.0, value=0.35, step=0.05, key="alpha")
-        base["beta"] = pair[1].number_input("Covariance decay β", min_value=0.0, value=0.35, step=0.05, key="beta")
+        base["alpha"] = pair[0].number_input("Teacher decay α", min_value=0.0, value=0.35, step=0.05, key="alpha", disabled=constrained)
+        base["beta"] = pair[1].number_input("Covariance decay β", min_value=0.0, value=0.35, step=0.05, key="beta", disabled=constrained)
+        if constrained:
+            st.caption("α and β come from the constrained sweep below; these shared values are ignored.")
         base["d"] = st.number_input("Ambient dimension d", min_value=1, value=16, step=1, key="d")
         pair = st.columns(2)
         base["r"] = pair[0].number_input("Teacher rank r", min_value=1, value=8, step=1, key="r")
@@ -170,6 +173,8 @@ def show_results(experiment):
                    "The ZIP contains the Phase 1 bundle and its original risk plots; use the plot tab for the displayed view.")
         choices = ["trajectories.csv", "summary.csv", "endpoints.csv", "resolved_config.json",
                    "config.json", "metadata.json", "conditions.json"]
+        if "solver_diagnostics.csv" in run.files:
+            choices.append("solver_diagnostics.csv")
         artifact = st.selectbox("Download artifact", choices, key="download_artifact")
         download(f"Download {artifact}", run.files[artifact], artifact,
                  "text/csv" if artifact.endswith("csv") else "application/json", "artifact_download")
@@ -187,27 +192,38 @@ def show_results(experiment):
 def main():
     st.title("Quadratic Dynamics")
     st.caption("Explore population gradient flow · Commuting teacher–covariance models")
-    base, workers = shared_settings()
-    mode = st.radio("Experiment mode", ["Single simulation", "Single-parameter sweep", "Custom comparison"],
+    mode = st.radio("Experiment mode", ["Single simulation", "Single-parameter sweep", "Custom comparison", "Constrained sweep"],
                     horizontal=True, key="experiment_mode")
+    base, workers = shared_settings(constrained=mode == "Constrained sweep")
     if mode != "Custom comparison" and st.session_state.get("previous_mode") == "Custom comparison":
         st.session_state.comparison_table = st.session_state.comparison_draft.copy()
         st.session_state.pop("condition_editor", None)
     st.session_state.previous_mode = mode
     study_id = st.text_input("Experiment name", "research", key="study_id", help="Letters, numbers, hyphens, dots, and underscores")
     table, parameter, values = None, "beta", "0.2, 0.35, 0.6"
+    relation, constant = "alpha+beta", 0.7
     if mode == "Single-parameter sweep":
         pair = st.columns([1, 3])
         parameter = pair[0].selectbox("Sweep parameter", ui.SWEEP_FIELDS, key="sweep_parameter")
         values = pair[1].text_input("Sweep values (comma-separated)", values, key="sweep_values")
     elif mode == "Custom comparison":
         table = condition_editor()
+    elif mode == "Constrained sweep":
+        pair = st.columns(2)
+        relation = pair[0].selectbox("Fixed constraint", list(CONSTRAINT_WEIGHTS),
+                                     format_func=lambda value: {"alpha+beta": "α + β = c", "alpha+2*beta": "α + 2β = c"}[value],
+                                     key="constraint_relation")
+        constant = pair[1].number_input("Constant c", min_value=0.0, value=0.7, step=0.05, key="constraint_c")
+        values = st.text_input("Beta values (comma-separated)", "0.1, 0.2, 0.3", key="constraint_betas")
+        weight = CONSTRAINT_WEIGHTS[relation]
+        st.caption(f"α = c − {weight}β. Choose 0 ≤ β ≤ {constant/weight:g}. "
+                   "Each beta creates one condition; other shared settings stay fixed.")
     experiment, error = None, None
     try:
         if base["time_grid"] == "explicit":
             base["times"] = ui.sweep_values("time_max", base["times"])
         experiment = ui.build_experiment(base, mode, study_id=study_id, workers=workers,
-                                         parameter=parameter, values=values, table=table)
+                                         parameter=parameter, values=values, table=table, relation=relation, c=constant)
     except (ValueError, TypeError) as exc:
         error = str(exc)
     allowed = experiment is not None
@@ -217,7 +233,7 @@ def main():
         trajectories, rows, reasons = ui.workload(experiment)
         st.caption(f"{len(experiment.conditions)} conditions · {trajectories} trajectories · {rows:,} saved observations · "
                    "Editing settings does not start a simulation.")
-        with st.expander("Preview resolved conditions"):
+        with st.expander("Preview resolved conditions", expanded=mode == "Constrained sweep"):
             st.dataframe(pd.DataFrame([{"label": c.label, **c.config.to_dict()} for c in experiment.conditions]),
                          hide_index=True, width="stretch")
         if reasons:

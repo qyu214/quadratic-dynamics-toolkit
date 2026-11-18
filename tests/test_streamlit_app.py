@@ -1,5 +1,6 @@
 """Exercise the real Streamlit script with AppTest and the small GF backend."""
 from pathlib import Path
+import json
 from unittest.mock import Mock
 
 import pandas as pd
@@ -24,6 +25,50 @@ def app(tmp_path, monkeypatch):
     at.run()
     assert not at.exception and not at.error
     return at
+
+
+@pytest.mark.parametrize("relation,constant,betas,alphas", [
+    ("alpha+beta", 1., "0.75, 0, 0.25", [.25, 1., .75]),
+    ("alpha+2*beta", 1., "0.375, 0, 0.125", [.25, 1., .75]),
+])
+def test_constrained_preview_run_and_replot(app, monkeypatch, relation, constant, betas, alphas):
+    execute = Mock(wraps=ui.execute_experiment)
+    monkeypatch.setattr(ui, "execute_experiment", execute)
+    app.radio(key="experiment_mode").set_value("Constrained sweep").run()
+    app.selectbox(key="constraint_relation").set_value(relation)
+    app.number_input(key="constraint_c").set_value(constant)
+    app.text_input(key="constraint_betas").set_value(betas).run()
+    assert not app.error and not app.exception
+    assert app.number_input(key="alpha").disabled and app.number_input(key="beta").disabled
+    preview = app.dataframe[0].value
+    assert list(preview.alpha) == alphas
+    assert list(preview.beta) == [float(v) for v in betas.split(",")]
+    assert execute.call_count == 0
+    app.button(key="run_simulation").click().run()
+    assert not app.error and not app.exception and execute.call_count == 1
+    saved = app.session_state["completed_run"]
+    assert json.loads(saved.files["config.json"])["constrained_sweep"]["relation"] == relation
+    assert [c["alpha"] for c in saved.config["conditions"]] == alphas
+    app.radio(key="plot_metric").set_value("Risk minus floor").run()
+    app.radio(key="plot_scale").set_value("Log-log").run()
+    app.number_input(key="constraint_c").set_value(1.5).run()
+    assert execute.call_count == 1
+    assert any("Current controls differ" in info.value for info in app.info)
+    app.radio(key="experiment_mode").set_value("Single simulation").run()
+    assert not app.number_input(key="alpha").disabled
+    assert not app.exception
+
+
+@pytest.mark.parametrize("values", ["0.2, 0.8", "-0.1", "nan", "0.1,,0.2", "0.1,0.1"])
+def test_invalid_constrained_ui_disables_run(app, monkeypatch, values):
+    execute = Mock(wraps=ui.execute_experiment)
+    monkeypatch.setattr(ui, "execute_experiment", execute)
+    app.radio(key="experiment_mode").set_value("Constrained sweep").run()
+    app.text_input(key="constraint_betas").set_value(values).run()
+    assert app.error and not app.exception
+    assert app.button(key="run_simulation").disabled
+    assert execute.call_count == 0
+    assert not list(ui.RESULTS_DIR.glob("*"))
 
 
 def test_only_run_button_executes_and_plot_edits_downloads_keep_results(app, monkeypatch):
