@@ -33,12 +33,12 @@ $$
 
 | Coefficient | Value |
 |---|---|
-| $G$ | $\|\nabla_W F\|_F^2=\dfrac{16}{m}\mathrm{tr}(M A S A)$ |
-| $C_2$ | $h^2\mathbb E[q^2(\|L\|_F^2+2\langle A,K\rangle)]$ |
+| $G$ | $\lVert\nabla_W F\rVert_F^2=\dfrac{16}{m}\mathrm{tr}(M A S A)$ |
+| $C_2$ | $h^2\mathbb E[q^2(\lVert L\rVert_F^2+2\langle A,K\rangle)]$ |
 | $C_3$ | $-2h^3\mathbb E[q^3\langle L,K\rangle]$ |
-| $C_4$ | $h^4\mathbb E[q^4\|K\|_F^2]$ |
+| $C_4$ | $h^4\mathbb E[q^4\lVert K\rVert_F^2]$ |
 
-The linear coefficient also follows from $\mathbb E[g\mid W]=\nabla_W F=(4/\sqrt m) S^{1/2}A U$. In particular $G$ measures squared *population* gradient norm and can differ from $\mathbb E\|g\|_F^2$. $C_4\geq0$. The residual-curvature contraction $\langle A,K\rangle$ in $C_2$ can be negative; the sign of the entire quadratic coefficient must be computed at the actual state.
+The linear coefficient also follows from $\mathbb E[g\mid W]=\nabla_W F=(4/\sqrt m) S^{1/2}A U$. In particular $G$ measures squared *population* gradient norm and can differ from $\mathbb E\|g\|_F^2$. $C_4\geq0$. The residual-curvature contraction $\langle A,K\rangle$ in $C_2$ can be negative, so the sign of the entire quadratic coefficient must be computed at the actual state.
 
 ## Deterministic Gaussian evaluation
 
@@ -77,3 +77,53 @@ A scalar made with an asymmetric matrix uses its symmetric part in this formula.
 Let $P(\eta)$ denote the conditional drift. The reported boundary is the right endpoint of the first connected open interval $(0,\eta_*)$ on which $P(\eta)<0$. When $G>0$, divide by $\eta$ and find the first positive root of $-G+C_2\eta+C_3\eta^2+C_4\eta^3$. A tangent root still breaks strict descent. If the first nonzero coefficient of $P$ is positive, or if the quartic vanishes identically, the boundary is zero. A negative initial sign and no positive root give an infinite boundary. At $W=0$ the update is zero for every sample. At exact interpolation without observation noise, $q=0$ identically. The root routine isolates roots of the supplied float64 coefficients using rational arithmetic and returns the first representable rate at or above the root. Gaussian integrals and coefficient arithmetic are evaluated in float64.
 
 These statements concern the drift at the conditioned state. GF in toolkit units follows $\dot W=-m\nabla F$ with $t=k\eta/m$ for ordinary SGD. Finite updates randomly change $A$ and $M$ and, with them, the next local boundary. An expectation conditioned on the initial state alone does not establish high-probability progress over a sample budget.
+
+## A third tail moment appears after two steps
+
+**Proposition.** Fix a head-supported initial $W_0=\begin{bmatrix}W_h\\0\end{bmatrix}$ and teacher, and fix the head covariance and independent Gaussian observation noise. Compare two positive diagonal tails $J_a,J_b$. Write $s_{k,J}=\sum_{j\in J}\lambda_j^k$, $C_0=W_h^\top S_h W_h/m$, and $\ell=W_h^\top x_h$. Subscripts $a,b$ denote expectations for the respective padded models. If $s_{2,a}=s_{2,b}$, then for **two** independent centered online updates at the same raw rate,
+
+$$
+\mathbb E_a F(W_2)-\mathbb E_b F(W_2)
+=-\frac{64}{m^4}\,\mathbb E_h[q^2\|C_0\ell\|^2]\,(s_{3,a}-s_{3,b})\eta^3+O(\eta^4).
+$$
+
+Here the head expectation includes the noise in the first label. There is also a closed contraction for this multiplier. Since $U_h^\top U_h=C_0$, $\|C_0\ell\|^2=m z_h^\top M_h^3 z_h$. The Gaussian third joint cumulant and the variance of $q$ give
+
+$$
+\mathbb E_h[q^2\|C_0\ell\|^2]
+=m\left[(2F+\sigma^2)\mathrm{tr}(M_h^3)+8\,\mathrm{tr}(A_h^2 M_h^3)\right].
+$$
+
+Both traces on the right are nonnegative. A nonzero student and positive residual variance suffice for a strictly positive multiplier. The remainder describes $\eta\to0$ with both models fixed. The coefficient is strictly signed if $s_3$ differs and the head expectation is positive. Matching $s_4$ as well makes the *entire* initial one-step drift polynomial identical, by the one-step injection identity. Thus agreement of its four coefficients, and of its first connected descent boundary, can coexist with different two-step expected risks for sufficiently small positive rates. [One-step injection identity](CENTERED_SGD_MATH.md#an-exact-example-of-residual-dimension-dependence)
+
+**Proof.** Write $\bar g=\mathbb E[g\mid W_0]$ and let $D$ denote state differentiation in the following display. Condition on the first update, apply the quartic at $W_1=W_0-\eta g$, and expand at $W_0$. All coefficients below are evaluated there.
+
+$$
+\begin{aligned}
+\mathbb E F(W_2)=F(W_0)-2\eta G
+ &+\eta^2\big(2C_2+DG[\bar g]\big)\\
+ &+\eta^3\big(2C_3-DC_2[\bar g]-\tfrac12\mathbb E D^2G[g,g]\big)+O(\eta^4).
+\end{aligned}
+$$
+
+For each pair of examples $W_2$ is a polynomial of degree at most four in $\eta$, so $F(W_2)$ has degree at most sixteen. Its coefficients have finite Gaussian moments. This justifies termwise expectations. Both $G$ restricted to the head and the head-supported $\bar g$ agree. For *every* head state, the one-step injection formula expresses the extra drift as a term proportional to $s_2$ starting at order two, plus a term proportional to $s_2^2+2s_4$ starting at order four. Thus $C_2$, $C_3$ and the head derivative $DC_2[\bar g]$ also agree when $s_2$ matches.
+
+To evaluate the only remaining term, write the population gradient as $(4/m) S P$, where $P=W C(W)-H S W$ and $C(W)=W^\top S W/m$. At the starting state each tail gradient row is $g_j=h q\sqrt{\lambda_j}\,z_j\ell^\top$, $h=2/m$. Expand $G(W_0+v g)$ to second order in a scalar $v$. The extra quadratic coefficient relative to the same head example with the tail omitted is
+
+$$
+\frac{16}{m^2}\left(
+2\langle S_hP_h,S_hW_h C_{2,t}\rangle
++\sum_{j\in J}\lambda_j^2\|g_j C_0\|^2\right),
+\qquad C_{2,t}=m^{-1}\sum_{j\in J}\lambda_j g_j^\top g_j .
+$$
+
+Indeed $C_{2,t}$ first enters the head gradient at order $v^2$, while the leading tail gradient is proportional to $v\lambda_j g_j C_0$. Conditional on the head, $\mathbb E C_{2,t}=h^2 q^2s_2\,\ell\ell^\top/m$. Therefore the first term cancels between the two models. The second has conditional expectation $h^2 q^2s_3\|C_0\ell\|^2$ inside the parentheses. Its negative enters the two-step cubic coefficient, which proves the formula.
+
+**Independent two-sample check.** Use a unit-variance one-dimensional head, unit teacher, and three tail rows. The two tails are $\sqrt{(0.01,0.73,0.73)}$ and $\sqrt{(0.25,0.25,0.97)}$ componentwise. They have $s_2=1.47$, $s_4=1.0659$, and $s_3=1.24842455$ and $1.20533921$, respectively. Initialize the single active weight at $0.6\sqrt m$. Expanding two actual sample updates in $\eta$ and integrating their cubic coefficients by tensor Gaussian quadrature yields the following values. Seven head nodes and three nodes per tail coordinate per draw integrate every required monomial.
+
+| Width | Common initial descent boundary | Two-step cubic, first tail | Two-step cubic, second tail | Cubic difference |
+|---:|---:|---:|---:|---:|
+| 1 | 0.01257632 | 16306.990339 | 16307.517298 | −0.52695915 |
+| 3 | 0.03772897 | 603.962605 | 603.982122 | −0.01951701 |
+
+For the pilot's two-dimensional head, the same formula gives a cubic difference of −0.01417305 for these tails. The one-dimensional proposition check predicts the tabulated differences using $\mathbb E[(z^2-1)^2z^2]=10$ for the common head. Their magnitudes are small compared with the shared part of the cubic coefficient. A sign comparison at a specified finite rate requires control of the higher powers. A long-horizon reliability claim also requires information about the random states reached later. [Two-step regression test](../tests/test_centered_drift_two_step.py)
