@@ -76,7 +76,7 @@ def plot(states, output):
     FigureCanvasAgg(fig)
     left, right = fig.subplots(1, 2)
     labels = []
-    for i, (case, d, beta) in enumerate(CASES):
+    for i, (case, d, beta) in enumerate(sorted(CASES, key=lambda entry: (entry[2], entry[1]))):
         data = states[(states.case == case) & (states.step == 0)]
         labels.append(f"d={d}\nβ={beta:g}")
         left.scatter(i + np.linspace(-.07, .07, len(data)), data.first_descent_boundary,
@@ -89,7 +89,8 @@ def plot(states, output):
         medians = group.groupby("step").first_descent_boundary.median()
         for _, path in group.groupby("replicate"):
             right.plot(path.step, path.first_descent_boundary, lw=.7, alpha=.38, color=color)
-        right.plot(medians.index, medians, "o-", color=color, label=case)
+        legend = f"d={group.d.iloc[0]}, β={group.beta.iloc[0]:g}"
+        right.plot(medians.index, medians, "o-", color=color, label=legend)
     right.set(xticks=CHECKPOINTS, xlabel="Updates along prior selected-rate path",
               yscale="log", title="Conditional boundary as the state changes")
     right.legend()
