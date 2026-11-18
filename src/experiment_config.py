@@ -1,5 +1,5 @@
 """Validated Phase 1 settings for commuting quadratic-network experiments."""
-from dataclasses import asdict, dataclass, fields
+from dataclasses import asdict, dataclass, field, fields
 import hashlib
 import json
 import re
@@ -116,18 +116,60 @@ class Condition:
     config: SimulationConfig
 
 
+CONSTRAINT_WEIGHTS = {"alpha+beta": 1, "alpha+2*beta": 2}
+
+
+@dataclass(frozen=True)
+class ConstrainedSweep:
+    """A fixed linear spectral constraint, expanded before simulation."""
+    relation: str
+    c: float
+    beta_values: tuple[float, ...]
+
+    @classmethod
+    def from_dict(cls, spec):
+        if not isinstance(spec, dict) or set(spec) != {"relation", "c", "beta_values"}:
+            raise ValueError("constrained_sweep needs exactly 'relation', 'c', and 'beta_values'")
+        relation = spec["relation"]
+        if not isinstance(relation, str) or relation not in CONSTRAINT_WEIGHTS:
+            raise ValueError("constraint relation must be 'alpha+beta' or 'alpha+2*beta'")
+        c = finite_number("constraint c", spec["c"])
+        values = spec["beta_values"]
+        if not isinstance(values, list) or not values:
+            raise ValueError("beta_values must be a nonempty array")
+        betas = tuple(finite_number("beta value", value) for value in values)
+        if len(set(betas)) != len(betas):
+            raise ValueError("beta_values must be unique; increase replicates instead")
+        weight = CONSTRAINT_WEIGHTS[relation]
+        for beta in betas:
+            # Check the range before multiplication (also prevents overflow).
+            if beta > c / weight:
+                raise ValueError(f"beta={beta} exceeds c/{weight}={c/weight}; derived alpha would be negative")
+        return cls(relation, c, betas)
+
+    def conditions(self):
+        weight = CONSTRAINT_WEIGHTS[self.relation]
+        return [{"label": f"beta={beta}", "alpha": self.c - weight * beta, "beta": beta}
+                for beta in self.beta_values]
+
+    def to_dict(self):
+        return {"relation": self.relation, "c": self.c, "beta_values": list(self.beta_values)}
+
+
 @dataclass(frozen=True)
 class ExperimentConfig:
     study_id: str
     conditions: tuple[Condition, ...]
     workers: int = 1
     plot_scales: tuple[str, ...] = ("linear", "loglog")
+    # Provenance does not change the numerical meaning of expanded conditions.
+    constrained_sweep: ConstrainedSweep | None = field(default=None, compare=False)
 
     @classmethod
     def from_dict(cls, spec):
         if not isinstance(spec, dict):
             raise ValueError("experiment must be a JSON object")
-        unknown = set(spec) - {"study_id", "base", "conditions", "sweep", "workers", "plot_scales"}
+        unknown = set(spec) - {"study_id", "base", "conditions", "sweep", "constrained_sweep", "workers", "plot_scales"}
         if unknown:
             raise ValueError(f"Unknown experiment settings: {sorted(unknown)}")
         study_id = spec.get("study_id", "experiment")
@@ -143,9 +185,13 @@ class ExperimentConfig:
         base = spec.get("base", {})
         if not isinstance(base, dict):
             raise ValueError("base must be an object of simulation settings")
-        if "conditions" in spec and "sweep" in spec:
-            raise ValueError("provide conditions or sweep, not both")
-        if "sweep" in spec:
+        if sum(name in spec for name in ("conditions", "sweep", "constrained_sweep")) > 1:
+            raise ValueError("provide only one of conditions, sweep, or constrained_sweep")
+        constrained = None
+        if "constrained_sweep" in spec:
+            constrained = ConstrainedSweep.from_dict(spec["constrained_sweep"])
+            overrides = constrained.conditions()
+        elif "sweep" in spec:
             sweep = spec["sweep"]
             if not isinstance(sweep, dict) or set(sweep) != {"parameter", "values"}:
                 raise ValueError("sweep needs exactly 'parameter' and 'values'")
@@ -176,7 +222,18 @@ class ExperimentConfig:
             conditions.append(Condition(label, config))
             identifiers.add(config.condition_id)
             labels.add(label)
-        return cls(study_id, tuple(conditions), workers, tuple(scales))
+        return cls(study_id, tuple(conditions), workers, tuple(scales), constrained)
+
+    def input_dict(self):
+        """Save the constraint recipe as well as the separate resolved config."""
+        spec = self.to_dict()
+        if self.constrained_sweep is not None:
+            base = self.conditions[0].config.to_dict()
+            base.pop("alpha")
+            base.pop("beta")
+            spec.pop("conditions")
+            spec.update(base=base, constrained_sweep=self.constrained_sweep.to_dict())
+        return spec
 
     def to_dict(self):
         """Fully expanded configuration, accepted by from_dict for replay."""

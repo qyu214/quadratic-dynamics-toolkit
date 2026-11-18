@@ -107,7 +107,7 @@ def run_experiment(spec, output=None, *, workers=None):
     # Capture code state before creating any output. Inputs are validated first.
     code_version = _code_version()
     output.mkdir(parents=True, exist_ok=False)
-    _save_json(output / "config.json", spec.to_dict() if isinstance(spec, ExperimentConfig) else spec)
+    _save_json(output / "config.json", spec.input_dict() if isinstance(spec, ExperimentConfig) else spec)
     _save_json(output / "resolved_config.json", experiment.to_dict())
     conditions = [{"condition_id": c.config.condition_id, "label": c.label, **c.config.to_dict(),
                    "rank_floor": rank_risk_floor(c.config.d, c.config.beta, c.config.alpha,
@@ -158,10 +158,18 @@ def main():
     parser.add_argument("--config", required=True, help="Phase 1 experiment JSON")
     parser.add_argument("--output", help="New output directory; defaults to a timestamped run")
     parser.add_argument("--workers", type=int, help="Override the configured process count")
+    parser.add_argument("--preview", action="store_true", help="Validate and print resolved conditions without simulating or saving")
     args = parser.parse_args()
     try:
         with open(args.config, encoding="utf-8") as source:
             spec = json.load(source)
+        if args.preview:
+            experiment = ExperimentConfig.from_dict(spec)
+            if args.workers is not None:
+                positive_integer("workers", args.workers)
+                experiment = replace(experiment, workers=args.workers)
+            print(json.dumps(experiment.to_dict(), indent=2, allow_nan=False))
+            return
         output = run_experiment(spec, args.output, workers=args.workers)
     except (ValueError, FileExistsError) as exc:
         parser.error(str(exc))

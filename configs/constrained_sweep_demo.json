@@ -1,0 +1,15 @@
+{
+  "study_id": "constrained_sweep_demo",
+  "base": {
+    "d": 16, "r": 8, "rs": 4,
+    "time_max": 10, "n_time_points": 41,
+    "replicates": 2, "seed": 20261019
+  },
+  "constrained_sweep": {
+    "relation": "alpha+beta",
+    "c": 0.7,
+    "beta_values": [0.1, 0.35, 0.6]
+  },
+  "workers": 1,
+  "plot_scales": ["linear", "loglog"]
+}
