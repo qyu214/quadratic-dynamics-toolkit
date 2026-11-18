@@ -1,0 +1,501 @@
+{
+  "study_id": "four_optimizer_comparison",
+  "model": {
+    "d": 16,
+    "r": 8,
+    "rs": 4,
+    "beta": 0.0,
+    "alpha": 0.7,
+    "initialization_std": "paper",
+    "bias_initialization": "normal",
+    "seed": 69101,
+    "replicates": 8
+  },
+  "protocol": "samples",
+  "budget": 128,
+  "data_seed": 69102,
+  "noise_std": 0.0,
+  "save_every": 8,
+  "optimizers": [
+    {
+      "label": "SGD | Trainable, random | \u03b7=0.008",
+      "algorithm": "sgd",
+      "lr": 0.008,
+      "batch_size": 1,
+      "centering_mode": "trainable_bias",
+      "bias_initialization": "normal",
+      "bias_rule": "sgd",
+      "bias_lr": 0.02
+    },
+    {
+      "label": "SGD | Trainable, balanced | \u03b7=0.008",
+      "algorithm": "sgd",
+      "lr": 0.008,
+      "batch_size": 1,
+      "centering_mode": "trainable_bias",
+      "bias_initialization": "balanced",
+      "bias_rule": "sgd",
+      "bias_lr": 0.02
+    },
+    {
+      "label": "SGD | Exact centering | \u03b7=0.008",
+      "algorithm": "sgd",
+      "lr": 0.008,
+      "batch_size": 1,
+      "centering_mode": "exact_centering"
+    },
+    {
+      "label": "SGD | Oracle recentered | \u03b7=0.008",
+      "algorithm": "sgd",
+      "lr": 0.008,
+      "batch_size": 1,
+      "centering_mode": "oracle_recentered"
+    },
+    {
+      "label": "SGD | Trainable, random | \u03b7=0.016",
+      "algorithm": "sgd",
+      "lr": 0.016,
+      "batch_size": 1,
+      "centering_mode": "trainable_bias",
+      "bias_initialization": "normal",
+      "bias_rule": "sgd",
+      "bias_lr": 0.02
+    },
+    {
+      "label": "SGD | Trainable, balanced | \u03b7=0.016",
+      "algorithm": "sgd",
+      "lr": 0.016,
+      "batch_size": 1,
+      "centering_mode": "trainable_bias",
+      "bias_initialization": "balanced",
+      "bias_rule": "sgd",
+      "bias_lr": 0.02
+    },
+    {
+      "label": "SGD | Exact centering | \u03b7=0.016",
+      "algorithm": "sgd",
+      "lr": 0.016,
+      "batch_size": 1,
+      "centering_mode": "exact_centering"
+    },
+    {
+      "label": "SGD | Oracle recentered | \u03b7=0.016",
+      "algorithm": "sgd",
+      "lr": 0.016,
+      "batch_size": 1,
+      "centering_mode": "oracle_recentered"
+    },
+    {
+      "label": "SGD | Trainable, random | \u03b7=0.032",
+      "algorithm": "sgd",
+      "lr": 0.032,
+      "batch_size": 1,
+      "centering_mode": "trainable_bias",
+      "bias_initialization": "normal",
+      "bias_rule": "sgd",
+      "bias_lr": 0.02
+    },
+    {
+      "label": "SGD | Trainable, balanced | \u03b7=0.032",
+      "algorithm": "sgd",
+      "lr": 0.032,
+      "batch_size": 1,
+      "centering_mode": "trainable_bias",
+      "bias_initialization": "balanced",
+      "bias_rule": "sgd",
+      "bias_lr": 0.02
+    },
+    {
+      "label": "SGD | Exact centering | \u03b7=0.032",
+      "algorithm": "sgd",
+      "lr": 0.032,
+      "batch_size": 1,
+      "centering_mode": "exact_centering"
+    },
+    {
+      "label": "SGD | Oracle recentered | \u03b7=0.032",
+      "algorithm": "sgd",
+      "lr": 0.032,
+      "batch_size": 1,
+      "centering_mode": "oracle_recentered"
+    },
+    {
+      "label": "Momentum SGD | Trainable, random | \u03b7=0.001",
+      "algorithm": "momentum",
+      "lr": 0.001,
+      "batch_size": 1,
+      "centering_mode": "trainable_bias",
+      "bias_initialization": "normal",
+      "bias_rule": "sgd",
+      "bias_lr": 0.02,
+      "momentum": 0.9,
+      "nesterov": true
+    },
+    {
+      "label": "Momentum SGD | Trainable, balanced | \u03b7=0.001",
+      "algorithm": "momentum",
+      "lr": 0.001,
+      "batch_size": 1,
+      "centering_mode": "trainable_bias",
+      "bias_initialization": "balanced",
+      "bias_rule": "sgd",
+      "bias_lr": 0.02,
+      "momentum": 0.9,
+      "nesterov": true
+    },
+    {
+      "label": "Momentum SGD | Exact centering | \u03b7=0.001",
+      "algorithm": "momentum",
+      "lr": 0.001,
+      "batch_size": 1,
+      "centering_mode": "exact_centering",
+      "momentum": 0.9,
+      "nesterov": true
+    },
+    {
+      "label": "Momentum SGD | Oracle recentered | \u03b7=0.001",
+      "algorithm": "momentum",
+      "lr": 0.001,
+      "batch_size": 1,
+      "centering_mode": "oracle_recentered",
+      "momentum": 0.9,
+      "nesterov": true
+    },
+    {
+      "label": "Momentum SGD | Trainable, random | \u03b7=0.004",
+      "algorithm": "momentum",
+      "lr": 0.004,
+      "batch_size": 1,
+      "centering_mode": "trainable_bias",
+      "bias_initialization": "normal",
+      "bias_rule": "sgd",
+      "bias_lr": 0.02,
+      "momentum": 0.9,
+      "nesterov": true
+    },
+    {
+      "label": "Momentum SGD | Trainable, balanced | \u03b7=0.004",
+      "algorithm": "momentum",
+      "lr": 0.004,
+      "batch_size": 1,
+      "centering_mode": "trainable_bias",
+      "bias_initialization": "balanced",
+      "bias_rule": "sgd",
+      "bias_lr": 0.02,
+      "momentum": 0.9,
+      "nesterov": true
+    },
+    {
+      "label": "Momentum SGD | Exact centering | \u03b7=0.004",
+      "algorithm": "momentum",
+      "lr": 0.004,
+      "batch_size": 1,
+      "centering_mode": "exact_centering",
+      "momentum": 0.9,
+      "nesterov": true
+    },
+    {
+      "label": "Momentum SGD | Oracle recentered | \u03b7=0.004",
+      "algorithm": "momentum",
+      "lr": 0.004,
+      "batch_size": 1,
+      "centering_mode": "oracle_recentered",
+      "momentum": 0.9,
+      "nesterov": true
+    },
+    {
+      "label": "Momentum SGD | Trainable, random | \u03b7=0.016",
+      "algorithm": "momentum",
+      "lr": 0.016,
+      "batch_size": 1,
+      "centering_mode": "trainable_bias",
+      "bias_initialization": "normal",
+      "bias_rule": "sgd",
+      "bias_lr": 0.02,
+      "momentum": 0.9,
+      "nesterov": true
+    },
+    {
+      "label": "Momentum SGD | Trainable, balanced | \u03b7=0.016",
+      "algorithm": "momentum",
+      "lr": 0.016,
+      "batch_size": 1,
+      "centering_mode": "trainable_bias",
+      "bias_initialization": "balanced",
+      "bias_rule": "sgd",
+      "bias_lr": 0.02,
+      "momentum": 0.9,
+      "nesterov": true
+    },
+    {
+      "label": "Momentum SGD | Exact centering | \u03b7=0.016",
+      "algorithm": "momentum",
+      "lr": 0.016,
+      "batch_size": 1,
+      "centering_mode": "exact_centering",
+      "momentum": 0.9,
+      "nesterov": true
+    },
+    {
+      "label": "Momentum SGD | Oracle recentered | \u03b7=0.016",
+      "algorithm": "momentum",
+      "lr": 0.016,
+      "batch_size": 1,
+      "centering_mode": "oracle_recentered",
+      "momentum": 0.9,
+      "nesterov": true
+    },
+    {
+      "label": "Exact polar | Trainable, random | \u03b7=0.008",
+      "algorithm": "polar",
+      "lr": 0.008,
+      "batch_size": 1,
+      "centering_mode": "trainable_bias",
+      "bias_initialization": "normal",
+      "bias_rule": "sgd",
+      "bias_lr": 0.02,
+      "momentum": 0.9,
+      "nesterov": true
+    },
+    {
+      "label": "Exact polar | Trainable, balanced | \u03b7=0.008",
+      "algorithm": "polar",
+      "lr": 0.008,
+      "batch_size": 1,
+      "centering_mode": "trainable_bias",
+      "bias_initialization": "balanced",
+      "bias_rule": "sgd",
+      "bias_lr": 0.02,
+      "momentum": 0.9,
+      "nesterov": true
+    },
+    {
+      "label": "Exact polar | Exact centering | \u03b7=0.008",
+      "algorithm": "polar",
+      "lr": 0.008,
+      "batch_size": 1,
+      "centering_mode": "exact_centering",
+      "momentum": 0.9,
+      "nesterov": true
+    },
+    {
+      "label": "Exact polar | Oracle recentered | \u03b7=0.008",
+      "algorithm": "polar",
+      "lr": 0.008,
+      "batch_size": 1,
+      "centering_mode": "oracle_recentered",
+      "momentum": 0.9,
+      "nesterov": true
+    },
+    {
+      "label": "Exact polar | Trainable, random | \u03b7=0.032",
+      "algorithm": "polar",
+      "lr": 0.032,
+      "batch_size": 1,
+      "centering_mode": "trainable_bias",
+      "bias_initialization": "normal",
+      "bias_rule": "sgd",
+      "bias_lr": 0.02,
+      "momentum": 0.9,
+      "nesterov": true
+    },
+    {
+      "label": "Exact polar | Trainable, balanced | \u03b7=0.032",
+      "algorithm": "polar",
+      "lr": 0.032,
+      "batch_size": 1,
+      "centering_mode": "trainable_bias",
+      "bias_initialization": "balanced",
+      "bias_rule": "sgd",
+      "bias_lr": 0.02,
+      "momentum": 0.9,
+      "nesterov": true
+    },
+    {
+      "label": "Exact polar | Exact centering | \u03b7=0.032",
+      "algorithm": "polar",
+      "lr": 0.032,
+      "batch_size": 1,
+      "centering_mode": "exact_centering",
+      "momentum": 0.9,
+      "nesterov": true
+    },
+    {
+      "label": "Exact polar | Oracle recentered | \u03b7=0.032",
+      "algorithm": "polar",
+      "lr": 0.032,
+      "batch_size": 1,
+      "centering_mode": "oracle_recentered",
+      "momentum": 0.9,
+      "nesterov": true
+    },
+    {
+      "label": "Exact polar | Trainable, random | \u03b7=0.128",
+      "algorithm": "polar",
+      "lr": 0.128,
+      "batch_size": 1,
+      "centering_mode": "trainable_bias",
+      "bias_initialization": "normal",
+      "bias_rule": "sgd",
+      "bias_lr": 0.02,
+      "momentum": 0.9,
+      "nesterov": true
+    },
+    {
+      "label": "Exact polar | Trainable, balanced | \u03b7=0.128",
+      "algorithm": "polar",
+      "lr": 0.128,
+      "batch_size": 1,
+      "centering_mode": "trainable_bias",
+      "bias_initialization": "balanced",
+      "bias_rule": "sgd",
+      "bias_lr": 0.02,
+      "momentum": 0.9,
+      "nesterov": true
+    },
+    {
+      "label": "Exact polar | Exact centering | \u03b7=0.128",
+      "algorithm": "polar",
+      "lr": 0.128,
+      "batch_size": 1,
+      "centering_mode": "exact_centering",
+      "momentum": 0.9,
+      "nesterov": true
+    },
+    {
+      "label": "Exact polar | Oracle recentered | \u03b7=0.128",
+      "algorithm": "polar",
+      "lr": 0.128,
+      "batch_size": 1,
+      "centering_mode": "oracle_recentered",
+      "momentum": 0.9,
+      "nesterov": true
+    },
+    {
+      "label": "Polynomial Muon | Trainable, random | \u03b7=0.008",
+      "algorithm": "muon",
+      "lr": 0.008,
+      "batch_size": 1,
+      "centering_mode": "trainable_bias",
+      "bias_initialization": "normal",
+      "bias_rule": "sgd",
+      "bias_lr": 0.02,
+      "momentum": 0.9,
+      "nesterov": true
+    },
+    {
+      "label": "Polynomial Muon | Trainable, balanced | \u03b7=0.008",
+      "algorithm": "muon",
+      "lr": 0.008,
+      "batch_size": 1,
+      "centering_mode": "trainable_bias",
+      "bias_initialization": "balanced",
+      "bias_rule": "sgd",
+      "bias_lr": 0.02,
+      "momentum": 0.9,
+      "nesterov": true
+    },
+    {
+      "label": "Polynomial Muon | Exact centering | \u03b7=0.008",
+      "algorithm": "muon",
+      "lr": 0.008,
+      "batch_size": 1,
+      "centering_mode": "exact_centering",
+      "momentum": 0.9,
+      "nesterov": true
+    },
+    {
+      "label": "Polynomial Muon | Oracle recentered | \u03b7=0.008",
+      "algorithm": "muon",
+      "lr": 0.008,
+      "batch_size": 1,
+      "centering_mode": "oracle_recentered",
+      "momentum": 0.9,
+      "nesterov": true
+    },
+    {
+      "label": "Polynomial Muon | Trainable, random | \u03b7=0.032",
+      "algorithm": "muon",
+      "lr": 0.032,
+      "batch_size": 1,
+      "centering_mode": "trainable_bias",
+      "bias_initialization": "normal",
+      "bias_rule": "sgd",
+      "bias_lr": 0.02,
+      "momentum": 0.9,
+      "nesterov": true
+    },
+    {
+      "label": "Polynomial Muon | Trainable, balanced | \u03b7=0.032",
+      "algorithm": "muon",
+      "lr": 0.032,
+      "batch_size": 1,
+      "centering_mode": "trainable_bias",
+      "bias_initialization": "balanced",
+      "bias_rule": "sgd",
+      "bias_lr": 0.02,
+      "momentum": 0.9,
+      "nesterov": true
+    },
+    {
+      "label": "Polynomial Muon | Exact centering | \u03b7=0.032",
+      "algorithm": "muon",
+      "lr": 0.032,
+      "batch_size": 1,
+      "centering_mode": "exact_centering",
+      "momentum": 0.9,
+      "nesterov": true
+    },
+    {
+      "label": "Polynomial Muon | Oracle recentered | \u03b7=0.032",
+      "algorithm": "muon",
+      "lr": 0.032,
+      "batch_size": 1,
+      "centering_mode": "oracle_recentered",
+      "momentum": 0.9,
+      "nesterov": true
+    },
+    {
+      "label": "Polynomial Muon | Trainable, random | \u03b7=0.128",
+      "algorithm": "muon",
+      "lr": 0.128,
+      "batch_size": 1,
+      "centering_mode": "trainable_bias",
+      "bias_initialization": "normal",
+      "bias_rule": "sgd",
+      "bias_lr": 0.02,
+      "momentum": 0.9,
+      "nesterov": true
+    },
+    {
+      "label": "Polynomial Muon | Trainable, balanced | \u03b7=0.128",
+      "algorithm": "muon",
+      "lr": 0.128,
+      "batch_size": 1,
+      "centering_mode": "trainable_bias",
+      "bias_initialization": "balanced",
+      "bias_rule": "sgd",
+      "bias_lr": 0.02,
+      "momentum": 0.9,
+      "nesterov": true
+    },
+    {
+      "label": "Polynomial Muon | Exact centering | \u03b7=0.128",
+      "algorithm": "muon",
+      "lr": 0.128,
+      "batch_size": 1,
+      "centering_mode": "exact_centering",
+      "momentum": 0.9,
+      "nesterov": true
+    },
+    {
+      "label": "Polynomial Muon | Oracle recentered | \u03b7=0.128",
+      "algorithm": "muon",
+      "lr": 0.128,
+      "batch_size": 1,
+      "centering_mode": "oracle_recentered",
+      "momentum": 0.9,
+      "nesterov": true
+    }
+  ]
+}

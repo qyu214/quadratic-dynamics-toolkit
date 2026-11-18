@@ -1,0 +1,10 @@
+{
+  "paths": 384,
+  "runtime_seconds": 2.5271942079998553,
+  "status_counts": {
+    "bounded_finite": 287,
+    "exploding_finite": 65,
+    "nonfinite": 32
+  },
+  "paired_replicates": 8
+}

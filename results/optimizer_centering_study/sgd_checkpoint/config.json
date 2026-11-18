@@ -1,0 +1,89 @@
+{
+  "study_id": "sgd_checkpoint",
+  "model": {
+    "d": 16,
+    "r": 8,
+    "rs": 4,
+    "beta": 0.0,
+    "alpha": 0.7,
+    "initialization_std": "paper",
+    "bias_initialization": "normal",
+    "seed": 67101,
+    "replicates": 4
+  },
+  "protocol": "samples",
+  "budget": 128,
+  "data_seed": 67102,
+  "noise_std": 0.0,
+  "save_every": 1,
+  "optimizers": [
+    {
+      "label": "SGD | Trainable, random | \u03b7=0.016",
+      "algorithm": "sgd",
+      "lr": 0.016,
+      "batch_size": 1,
+      "centering_mode": "trainable_bias",
+      "bias_initialization": "normal",
+      "bias_rule": "sgd",
+      "bias_lr": 0.32
+    },
+    {
+      "label": "SGD | Trainable, balanced | \u03b7=0.016",
+      "algorithm": "sgd",
+      "lr": 0.016,
+      "batch_size": 1,
+      "centering_mode": "trainable_bias",
+      "bias_initialization": "balanced",
+      "bias_rule": "sgd",
+      "bias_lr": 0.32
+    },
+    {
+      "label": "SGD | Exact centering | \u03b7=0.016",
+      "algorithm": "sgd",
+      "lr": 0.016,
+      "batch_size": 1,
+      "centering_mode": "exact_centering"
+    },
+    {
+      "label": "SGD | Oracle recentered | \u03b7=0.016",
+      "algorithm": "sgd",
+      "lr": 0.016,
+      "batch_size": 1,
+      "centering_mode": "oracle_recentered"
+    },
+    {
+      "label": "SGD | Trainable, random | \u03b7=0.032",
+      "algorithm": "sgd",
+      "lr": 0.032,
+      "batch_size": 1,
+      "centering_mode": "trainable_bias",
+      "bias_initialization": "normal",
+      "bias_rule": "sgd",
+      "bias_lr": 0.64
+    },
+    {
+      "label": "SGD | Trainable, balanced | \u03b7=0.032",
+      "algorithm": "sgd",
+      "lr": 0.032,
+      "batch_size": 1,
+      "centering_mode": "trainable_bias",
+      "bias_initialization": "balanced",
+      "bias_rule": "sgd",
+      "bias_lr": 0.64
+    },
+    {
+      "label": "SGD | Exact centering | \u03b7=0.032",
+      "algorithm": "sgd",
+      "lr": 0.032,
+      "batch_size": 1,
+      "centering_mode": "exact_centering"
+    },
+    {
+      "label": "SGD | Oracle recentered | \u03b7=0.032",
+      "algorithm": "sgd",
+      "lr": 0.032,
+      "batch_size": 1,
+      "centering_mode": "oracle_recentered"
+    }
+  ]
+}

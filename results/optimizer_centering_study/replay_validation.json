@@ -1,0 +1,18 @@
+{
+  "heldout_d16_beta0.35": {
+    "trajectories": 544,
+    "runs": 32
+  },
+  "sgd_checkpoint": {
+    "trajectories": 4128,
+    "runs": 32,
+    "summary": 1032,
+    "paired_endpoints": 168
+  },
+  "four_optimizer_comparison": {
+    "trajectories": 6187,
+    "runs": 384,
+    "summary": 816,
+    "paired_endpoints": 6768
+  }
+}

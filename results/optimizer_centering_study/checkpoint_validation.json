@@ -1,0 +1,14 @@
+{
+  "paired_paths": 32,
+  "archived_paths_checked": 24,
+  "archived_states_checked": 3096,
+  "maximum_absolute_discrepancy": {
+    "population_risk": 0.0,
+    "bias_mismatch": 0.0,
+    "feature_risk": 0.0
+  },
+  "status_counts": {
+    "bounded_finite": 32
+  },
+  "runtime_seconds": 0.7150610419921577
+}

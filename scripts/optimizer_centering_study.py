@@ -163,13 +163,16 @@ def analyze(root):
 
     fig = Figure(figsize=(13, 5.8), layout="constrained")
     FigureCanvasAgg(fig)
-    axes = fig.subplots(2, 4, sharey="row", sharex="col")
+    axes = fig.subplots(2, 4, sharex="col")
     for col, (algorithm, title) in enumerate(ALGORITHMS.items()):
         for arm, (_, _, color, style) in ARMS.items():
             cell = scores[(scores.algorithm == algorithm) & (scores.arm == arm)].sort_values("lr")
             axes[0,col].plot(cell.lr, cell.feature_risk_mean, ls=style, color=color, marker="o", ms=4, label=arm)
             axes[1,col].plot(cell.lr, cell.status_bounded/cell.planned, ls=style, color=color, marker="o", ms=4)
         axes[0,col].set_title(title)
+        risks = scores.loc[scores.algorithm == algorithm, "feature_risk_mean"].dropna()
+        if len(risks) and risks.min() > 0 and risks.max()/risks.min() > 30:
+            axes[0,col].set_yscale("log")
         axes[1,col].set(xlabel="Matrix learning rate", xscale="log", xticks=RATES[algorithm],
                         xticklabels=[f"{r:g}" for r in RATES[algorithm]], ylim=(-.06,1.06))
         axes[1,col].minorticks_off()
@@ -178,7 +181,7 @@ def analyze(root):
     for ax in axes.flat:
         ax.grid(axis="y", alpha=.2)
     fig.legend(*axes[0,0].get_legend_handles_labels(), loc="outside upper center", ncols=4, frameon=False)
-    fig.supxlabel("An endpoint mean requires all eight replicates. Stability uses every planned replicate.", fontsize=10)
+    fig.supxlabel("Risk scales vary by optimizer. Means require eight endpoints. Stability counts all eight replicates.", fontsize=10)
     fig.savefig(root/"centering_sensitivity.png", dpi=150)
 
 
