@@ -46,6 +46,19 @@ For the largest rate that still permits progress, see the [256-sample reliabilit
 
 The [pathwise mechanism study](docs/SGD_PATH_MECHANISM.md) follows the same initialization and sample stream across four matrix rates and two bias timescales at dimension 32. It includes every-step risk components, exact conditional descent boundaries, paired uncertainty, and commands to reproduce the figures. The [independent proof audit](docs/SGD_PROOF_AUDIT.md) tracks the constants in the local theorem. The [multi-step analysis](docs/SGD_MULTISTEP_MECHANISM.md) derives a block-risk identity and identifies the remaining hypotheses for reliable progress.
 
+### SGD with exact population centering
+
+The separate centered model predicts $\|W^\top x\|^2/r_s-\operatorname{tr}(\Sigma WW^\top)/r_s$ and trains the weights alone. The module exports a prediction function, the raw sample gradient, the population objective and the GF right-hand side. With an existing batch, take a centered step as follows.
+
+~~~python
+from src.centered_sgd import centered_batch_loss_and_gradient
+
+loss, grad_W = centered_batch_loss_and_gradient(W, X, y, lam)
+W = W - eta * grad_W
+~~~
+
+Set `estimator="oracle_raw"` for the control that holds the population trace fixed during differentiation. Both weight-only models use the same loss at a given weight matrix. The pilot compares them with the existing joint SGD on matched weights and fresh online data. The report includes the feature trajectories, a matched-trace control, uncertainty and the reproduction commands. [Centered SGD pilot](docs/CENTERED_SGD_PILOT.md) · [Mathematical model and GF time units](docs/CENTERED_SGD_MATH.md)
+
 ## Experimental Optimizer Explorer
 
 On `feature/optimizer-explorer`, the Streamlit workspace compares SGD, momentum SGD with optional Nesterov, exact-polar Muon and polynomial Muon. The scientific pilot covers dimensions 16, 32 and 64. For a first look at measured results, open the [pilot report with figures](docs/OPTIMIZER_PILOT.md). The [mathematical specification](docs/OPTIMIZER_DESIGN.md) gives the update equations and links to the two reference implementations.
