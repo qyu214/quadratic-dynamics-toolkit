@@ -92,3 +92,9 @@ benchmark-numerics:
 
 report-numerics:
 	$(THREAD_ENV) $(PYTHON) -m scripts.report_numerics --input "$(BENCHMARK_DIR)"
+
+# Optional local research UI: install requirements-ui.txt first.
+UI_PORT ?= 8501
+.PHONY: ui
+ui:
+	$(THREAD_ENV) $(PYTHON) -m streamlit run streamlit_app.py --server.address 127.0.0.1 --server.port $(UI_PORT) --server.headless true --browser.gatherUsageStats false

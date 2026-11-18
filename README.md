@@ -2,7 +2,8 @@
 
 A configurable simulation toolkit for the STATS 607 Final Project. **Phase 1**
 compares population gradient-flow learning curves for commuting, diagonal
-teacher/covariance models. Choose model conditions in JSON without editing Python.
+teacher/covariance models. Choose conditions in JSON or use the optional Streamlit
+research interface without editing Python.
 
 This repository starts from the latest Project 3 branch of
 [`qyu214/stats607-quadratic-gf`](https://github.com/qyu214/stats607-quadratic-gf/tree/project3-optimization),
@@ -10,7 +11,8 @@ commit `3d12a9234bab14620a4883a40fa068555eccf33b`. It retains the original
 solvers, studies, performance optimizations, benchmarks, results, and tests.
 The original repository is unchanged. Phase 1 development is on
 `feature/phase1-configurable-simulations`; numerical performance work builds on it
-on `feature/performance-numerics`. `main` remains the Project 3 baseline.
+on `feature/performance-numerics`. The constrained-sweep branch combines that
+backend with `feature/streamlit-research-ui`; `main` remains the Project 3 baseline.
 
 ## Quick start
 
@@ -19,7 +21,7 @@ Python 3.13 is the tested version (the code requires Python 3.10 or newer).
 ```bash
 git clone https://github.com/qyu214/quadratic-dynamics-toolkit.git
 cd quadratic-dynamics-toolkit
-git switch feature/performance-numerics
+git switch feature/constrained-parameter-sweeps
 python3.13 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
@@ -40,6 +42,85 @@ laptop example, not the full benchmark. The command prints its output folder:
 `results/experiments/phase1_demo-<UTC timestamp>/`. Open
 `figures/learning_curves_linear.png` or `figures/learning_curves_loglog.png` there.
 Each run gets a new folder, so rerunning the demo preserves previous results.
+
+## Interactive research interface
+
+Install the optional UI dependency into the same virtual environment, then start
+the local app:
+
+```bash
+python -m pip install -r requirements-ui.txt
+make ui
+```
+
+Open [http://127.0.0.1:8501](http://127.0.0.1:8501) in your browser. The server
+stays in the terminal; press Ctrl-C there to stop it. `make ui UI_PORT=8502`
+selects another port. The server listens only on localhost, disables usage
+telemetry, and does not require a Streamlit account. The CLI-only installation
+still needs just `requirements.txt`.
+
+The starting settings are deliberately small: `d=16`, `r=8`, `rs=4`,
+`alpha=beta=0.35`, `T=10`, 41 saved times and two initializations. The sidebar
+also exposes the master seed, Gaussian initialization scale, normal/zero bias,
+linear/log/explicit time grids, and worker count. The UI retains Phase 1's
+`rtol=1e-8`, `atol=1e-10` and `delta=0.05`; it does not change solver settings.
+
+Choose one of three modes:
+
+1. **Single simulation:** run the sidebar settings and requested replicates.
+2. **Single-parameter sweep:** choose a parameter and enter comma-separated
+   values, for example beta `0.1, 0.35, 0.6` or rank `2, 4, 8`. Every other setting
+   stays fixed. Integer settings reject fractional values rather than rounding.
+3. **Custom comparison:** edit the table, add rows at its bottom, or select rows
+   to delete. Blank cells inherit the sidebar settings. Each row can override
+   alpha, beta, d, r, rs, maximum time, initialization std, bias mode, replicates,
+   and seed. Use `paper` or a positive number in the initialization-std column.
+   Table edits are preserved when switching modes. Labels and conditions must
+   be unique; use replicates instead of repeating an identical condition.
+
+The preview shows the resolved conditions and number of trajectories. Invalid
+settings disable **Run Simulation** and display the validation error. Larger
+configurations show a workload warning and require acknowledgment for those
+settings. This is a heuristic, not a runtime estimate or a memory guarantee.
+The existing Phase 1 runner starts **only** when you press **Run Simulation**.
+
+After completion, the learning-curves tab lets you switch linear/log-log axes,
+choose population risk or **risk minus its corresponding rank floor**, hide
+conditions, and toggle floors and pointwise 95% intervals. All of these actions
+use the completed run's summaries; none reruns the solver. Subtracting the floor
+also shifts each condition's confidence limits by that floor. Zero/negative gaps
+and `t=0` are omitted on log axes without clipping saved data.
+
+Results remain visible while you edit the next experiment. A notice identifies
+when the controls differ from the displayed run. A failed run shows an error and
+keeps the last completed result available. Use **Open a saved run** in the sidebar
+to revisit any Phase 1 experiment in `results/experiments/` without recomputation.
+This also works after closing and reopening the app.
+
+Use **Download displayed PNG/PDF** for the currently selected plot. The
+configuration/downloads tab offers raw CSV, summaries, endpoints, input and
+resolved JSON configurations, conditions, and reproducibility metadata. You can
+also prepare a complete ZIP. The ZIP contains the saved Phase 1 bundle and its
+original risk figures; the displayed gap/filtered figure is downloaded separately.
+Downloads always refer to the completed run, not unsimulated changes in the controls.
+
+Every UI run saves the same Phase 1 files listed below to a unique folder under
+`results/experiments/`. Resolved configurations can be replayed with the CLI.
+The session retains one active run and up to eight rendered plot variants;
+completed runs remain on disk. Large runs and downloads are held in memory.
+The UI is a synchronous local research tool, with no background job queue,
+cancel/resume workflow, or remote multi-user deployment setup.
+
+With UI dependencies installed, `make test` includes the Streamlit integration
+suite. For focused checks:
+
+```bash
+OPENBLAS_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 \
+  python -m pytest -q tests/test_ui_support.py tests/test_streamlit_app.py
+```
+
+The Streamlit test module is skipped when the optional dependency is absent.
+See [docs/STREAMLIT_REPORT.md](docs/STREAMLIT_REPORT.md) for exactly what was verified.
 
 ## Configure an experiment
 
@@ -211,8 +292,9 @@ rank-deficient normalization and attainable floors, dense/optimized agreement,
 Project 3 runner equivalence, reproducibility, grouping, output artifacts, and replay.
 See [docs/PHASE1_REPORT.md](docs/PHASE1_REPORT.md) for measured validation results.
 
-Phase 1 does not add noncommuting models, online SGD, a GUI, a notebook, or
-automatic theoretical scaling-law verification. It keeps the RK45 solver and
+The integrated toolkit supports the local Streamlit UI. Noncommuting models,
+online SGD, notebooks, and automatic scaling-law verification remain outside
+scope. It keeps the RK45 default and
 existing low-rank optimization. Optional streaming limits weight-output storage;
 raw risk/bias trajectories and summaries still stay in memory. Checkpoint/resume
 and large-scale orchestration are future work.
