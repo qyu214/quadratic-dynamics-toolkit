@@ -109,6 +109,10 @@ ui:
 	$(THREAD_ENV) $(PYTHON) -m streamlit run streamlit_app.py --server.address 127.0.0.1 --server.port $(UI_PORT) --server.headless true --browser.gatherUsageStats false
 
 # Optional experimental SGD; the validated GF CLI/UI are unchanged.
-.PHONY: demo-sgd
+.PHONY: demo-sgd validate-sgd
 demo-sgd:
 	$(THREAD_ENV) $(PYTHON) -m src.sgd_experiments --config configs/sgd_demo.json
+
+SGD_VALIDATION_DIR ?= results/sgd-validation-local
+validate-sgd:
+	$(THREAD_ENV) $(PYTHON) -m scripts.validate_sgd --output "$(SGD_VALIDATION_DIR)"
