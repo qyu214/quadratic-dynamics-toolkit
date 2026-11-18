@@ -3,6 +3,7 @@ from datetime import datetime, timezone
 from io import BytesIO
 import json
 from pathlib import Path
+from textwrap import fill
 from zipfile import ZipFile, ZIP_DEFLATED
 
 from matplotlib.figure import Figure
@@ -17,6 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 RESULTS = ROOT / "results/optimizers"
 PILOT = ROOT / "results/optimizer_pilot"
 CENTERING_PILOT = ROOT / "results/optimizer_centering_study"
+GF_DEMO = ROOT / "results/optimizer_gf_reference"
 ALGORITHMS = {"SGD": "sgd", "Momentum SGD": "momentum", "Exact polar": "polar",
               "Polynomial Muon": "muon"}
 MODES = {"trainable_bias": "Trainable Bias", "exact_centering": "Exact Centering",
@@ -32,6 +34,8 @@ METRICS = {"Population risk": "population_risk", "Risk minus floor": "gap_to_flo
            "Scalar bias": "bias", "Signed bias mismatch": "bias_mismatch", "Elapsed seconds": "elapsed_seconds"}
 BUNDLE_FILES = ("config.json", "resolved_config.json", "metadata.json", "trajectories.csv",
                 "summary.csv", "runs.csv", "paired_endpoints.csv")
+GF_FILES = ("gf_runs.csv", "gf_trajectories.csv", "gf_summary.csv")
+GF_METRICS = ("population_risk", "feature_risk", "gap_to_floor")
 PARAMETERS = {"lr": "Matrix learning rate", "bias_lr": "Bias learning rate",
               "batch_size": "Mini-batch size", "weight_decay": "Matrix weight decay",
               "momentum": "Momentum coefficient", "ns_steps": "Polynomial iterations"}
@@ -42,11 +46,20 @@ def read_bundle(path):
     if meta.get("schema") != "optimizer-explorer-v1" or meta.get("status") != "complete":
         raise ValueError("Choose a completed optimizer experiment")
     files = {name: (path / name).read_bytes() for name in BUNDLE_FILES}
+    config = json.loads(files["resolved_config.json"])
+    table_names = ["summary", "runs", "paired_endpoints"]
+    warning = None
+    if config.get("gf_reference", {}).get("enabled"):
+        missing = [name for name in GF_FILES if not (path/name).is_file()]
+        if missing:
+            warning = "Population GF results are incomplete. Missing " + ", ".join(missing) + "."
+        else:
+            files.update({name: (path/name).read_bytes() for name in GF_FILES})
+            table_names.extend(("gf_summary", "gf_runs"))
     tables = {name: pd.read_csv(BytesIO(files[f"{name}.csv"]), dtype={"label": str, "baseline": str},
                                 keep_default_na=False, na_values=[""])
-              for name in ("summary", "runs", "paired_endpoints")}
-    return dict(path=path, files=files, config=json.loads(files["resolved_config.json"]),
-                floor=meta["rank_floor"], **tables)
+              for name in table_names}
+    return dict(path=path, files=files, config=config, gf_warning=warning, floor=meta["rank_floor"], **tables)
 
 
 def adopt(path):
@@ -58,7 +71,7 @@ def adopt(path):
 def reopen():
     with st.sidebar.expander("Open an optimizer run"):
         choices = {}
-        for root in (RESULTS, PILOT, CENTERING_PILOT):
+        for root in (RESULTS, PILOT, CENTERING_PILOT, GF_DEMO):
             for meta in sorted(root.glob("*/metadata.json"), reverse=True):
                 choices[f"{root.name}/{meta.parent.name}"] = meta.parent
         if choices:
@@ -198,10 +211,55 @@ def effective_mode(config, entry):
     return entry.get("centering_mode", config["model"].get("centering_mode", "trainable_bias"))
 
 
-def plot_results(run, metric, axis, intervals, show_floor):
-    fig = Figure(figsize=(8, 4.3), layout="constrained")
-    ax = fig.subplots()
+def gf_controls():
+    with st.sidebar.expander("Population GF reference"):
+        if not st.checkbox("Compute matched population GF", key="ox_compute_gf",
+                           help="Adds a deterministic population solution for each paired initialization when you run."):
+            return {}
+        st.caption("Ordinary SGD uses t = kη/rₛ. Momentum and Muon use the independent GF time grid below. "
+                   "Trainable Bias integrates the scalar. Exact and Oracle Recentered share a weight-only flow.")
+        defaults = backend.GF_DEFAULTS
+        options = dict(enabled=True)
+        a, b = st.columns(2)
+        options["time_max"] = a.number_input("Independent GF end time", 0., value=defaults["time_max"], key="ox_gf_end")
+        options["points"] = b.number_input("Independent GF points", 2, value=defaults["points"], key="ox_gf_points")
+        options["delta"] = st.number_input("Independent joint GF timescale δ", 0., value=defaults["delta"],
+            format="%.6g", key="ox_gf_delta", help="Only the independent joint reference uses this timescale.")
+        a, b = st.columns(2)
+        options["rtol"] = a.number_input("GF relative tolerance", 0., value=defaults["rtol"], step=1e-9,
+                                         format="%.2e", key="ox_gf_rtol")
+        options["atol"] = b.number_input("GF absolute tolerance", 0., value=defaults["atol"], step=1e-11,
+                                         format="%.2e", key="ox_gf_atol")
+        return options
+
+
+def gf_plot_groups(run, axis):
+    """Combine curves only if their replicate-level solves and plotted grids match."""
+    groups = {}
+    identities = run["gf_runs"].sort_values("replicate").groupby("label", sort=False)
+    for label, group in run["gf_summary"].groupby("label", sort=False):
+        group = group.sort_values("gf_time")
+        clock = group.clock.iloc[0]
+        x_key = axis if clock == "sgd_time" else "gf_time"
+        identity = tuple(identities.get_group(label).reference_id)
+        key = (clock, identity, tuple(group.gf_time), tuple(group[x_key]))
+        if key not in groups:
+            groups[key] = ([], group, x_key)
+        groups[key][0].append(label)
+    return list(groups.values())
+
+
+def plot_results(run, metric, axis, intervals, show_floor, show_gf=False):
+    references = gf_plot_groups(run, axis) if show_gf and metric in GF_METRICS and "gf_summary" in run else []
+    independent = any(group.clock.iloc[0] == "reference_time" for _, group, _ in references)
+    fig = Figure(figsize=(8, 7 if independent else 4.3), layout="constrained")
+    if independent:
+        ax, gf_ax = fig.subplots(2, 1, sharey=True)
+        gf_ax.set(xlabel="Population GF time (independent reference)", title="Population reference")
+    else:
+        ax = fig.subplots()
     entries = {e["label"]: e for e in run["config"]["optimizers"]}
+    colors = {}
     for label, group in run["summary"].groupby("label", sort=False):
         trains_bias = effective_mode(run["config"], entries[label]) == "trainable_bias"
         if metric == "bias" and not trains_bias:
@@ -209,16 +267,30 @@ def plot_results(run, metric, axis, intervals, show_floor):
         legend = label
         if metric in ("bias_risk", "bias_mismatch"):
             legend += " (learned)" if trains_bias else " (imposed zero)"
-        x = group[axis].to_numpy()
+        if axis == "gf_time":
+            mapped = run["gf_summary"].loc[run["gf_summary"].label == label].set_index("step")
+            x = mapped.loc[group.step, "gf_time"].to_numpy()
+        else:
+            x = group[axis].to_numpy()
         line, = ax.plot(x, group[metric+"_mean"], label=legend, lw=1.8)
+        colors[label] = line.get_color()
         if intervals:
             ax.fill_between(x, group[metric+"_low"], group[metric+"_high"], color=line.get_color(), alpha=.16)
-    if show_floor and metric in ("population_risk", "feature_risk", "gap_to_floor"):
-        ax.axhline(0. if metric == "gap_to_floor" else run["floor"], color=".35", ls=":", label="Rank floor")
-    ax.set(xlabel="Optimizer steps" if axis == "step" else "Fresh samples processed",
-           ylabel=next(name for name, value in METRICS.items() if value == metric))
-    ax.grid(alpha=.18)
-    ax.legend(fontsize=8)
+    for labels, group, x_key in references:
+        target = ax if group.clock.iloc[0] == "sgd_time" else gf_ax
+        legend = ("Centered GF" if group.field.iloc[0] == "centered" else "Joint GF") + " · " + " / ".join(labels)
+        x = group[x_key].to_numpy()
+        color = colors[labels[0]]
+        target.plot(x, group[metric+"_mean"], color=color, ls="--", lw=1.8, label=fill(legend, 64))
+        if intervals:
+            target.fill_between(x, group[metric+"_low"], group[metric+"_high"], color=color, alpha=.08)
+    ax.set_xlabel({"step": "Optimizer steps", "samples": "Fresh samples processed", "gf_time": "SGD GF time (kη/rₛ)"}[axis])
+    for panel in fig.axes:
+        if show_floor and metric in GF_METRICS:
+            panel.axhline(0. if metric == "gap_to_floor" else run["floor"], color=".35", ls=":", label="Rank floor")
+        panel.set_ylabel(next(name for name, value in METRICS.items() if value == metric))
+        panel.grid(alpha=.18)
+        panel.legend(fontsize=8)
     return figure_png(fig)
 
 
@@ -325,9 +397,9 @@ def plot_selection(run, view):
                 selected = [e for e in selected if e["lr"] == rate]
         st.caption(f"Plot shows {len(selected)} of {len(entries)} conditions. Downloads include the complete run.")
     labels = {e["label"] for e in selected}
-    return {**run, "config": {**run["config"], "optimizers": selected},
-            "runs": run["runs"][run["runs"].label.isin(labels)],
-            "summary": run["summary"][run["summary"].label.isin(labels)]}
+    selected_tables = {name: run[name][run[name].label.isin(labels)]
+                       for name in ("runs", "summary", "gf_runs", "gf_summary") if name in run}
+    return {**run, "config": {**run["config"], "optimizers": selected}, **selected_tables}
 
 
 def show_results(draft):
@@ -336,6 +408,15 @@ def show_results(draft):
         return
     st.header("Results")
     st.caption(str(run["path"]))
+    if run.get("gf_warning"):
+        st.warning(run["gf_warning"])
+    if "gf_runs" in run:
+        failed = run["gf_runs"][run["gf_runs"].status == "failed"]
+        if not failed.empty:
+            st.warning(f"Population GF failed for {len(failed)} condition–replicate pairs. "
+                       "Optimizer results remain available. GF means require every planned replicate.")
+            with st.expander("Population GF solver failures"):
+                st.dataframe(failed[["label", "replicate", "clock", "error"]], hide_index=True, width="stretch")
     if draft != run["config"]:
         st.info("Current controls differ from the displayed experiment.")
     view = st.radio("Result view", ["Trajectories", "Stability", "Learning-rate sensitivity"],
@@ -365,13 +446,29 @@ def show_results(draft):
         else:
             metric = METRICS[a.selectbox("Quantity", available, key="ox_metric")]
             axes = {"Optimizer steps": "step", "Samples processed": "samples"}
+            saved_gf = shown.get("gf_summary")
+            if (saved_gf is not None and not saved_gf.empty and saved_gf.clock.eq("sgd_time").all()
+                    and set(saved_gf.label) == set(shown["summary"].label)):
+                axes["SGD GF time"] = "gf_time"
             axis_name = b.radio("Horizontal axis", axes.keys(), index=int(run["config"]["protocol"] == "samples"),
                                 horizontal=True, key="ox_axis_"+run["config"]["protocol"])
             a, b = st.columns(2)
             intervals = a.checkbox("Show 95% intervals", value=True, key="ox_ci")
             floor = b.checkbox("Show rank floor", value=True, key="ox_floor",
-                               disabled=metric not in ("population_risk", "feature_risk", "gap_to_floor"))
-            png = plot_results(shown, metric, axes[axis_name], intervals, floor)
+                               disabled=metric not in GF_METRICS)
+            show_gf = False
+            if saved_gf is not None and metric in GF_METRICS:
+                show_gf = st.checkbox("Show population GF reference", value=True, key="ox_show_gf")
+                if show_gf:
+                    if saved_gf.clock.eq("sgd_time").any():
+                        st.caption("Dashed GF curves follow the ordinary SGD clock t = kη/rₛ, where k is the number "
+                                   "of updates. For a trainable scalar, the bias speed is rₛ × bias rate / η.")
+                    if saved_gf.clock.eq("reference_time").any():
+                        st.caption("The population reference panel has its own GF time axis. Momentum, Muon and other "
+                                   "unmapped configurations are compared by optimizer updates or samples in the upper panel.")
+                    st.caption("GF bands show pointwise uncertainty over the same initializations. "
+                               "Conditions that share a GF solution and plotted grid appear on one dashed curve.")
+            png = plot_results(shown, metric, axes[axis_name], intervals, floor, show_gf)
             filename = f"{metric}_{axes[axis_name]}.png"
     st.image(png)
     st.download_button("Download displayed figure", png, filename,
@@ -396,7 +493,7 @@ def show_results(draft):
             st.dataframe(run["paired_endpoints"], hide_index=True, width="stretch")
     with st.expander("Configuration and downloads"):
         st.json(run["config"], expanded=False)
-        name = st.selectbox("Result file", BUNDLE_FILES, key="ox_artifact")
+        name = st.selectbox("Result file", list(run["files"]), key="ox_artifact")
         st.download_button(f"Download {name}", run["files"][name], name,
                            "application/json" if name.endswith(".json") else "text/csv",
                            key="ox_file", on_click="ignore")
@@ -418,6 +515,9 @@ def explorer():
                     horizontal=True, key="ox_mode")
     comparing = mode == "Compare centering modes"
     common = model_controls(comparing)
+    gf_options = gf_controls()
+    if gf_options:
+        common["gf_reference"] = gf_options
     reopen()
     common["study_id"] = st.text_input("Experiment name", "optimizer_exploration", key="ox_study")
     if mode == "Compare optimizers":
