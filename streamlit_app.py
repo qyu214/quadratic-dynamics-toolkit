@@ -50,7 +50,26 @@ def shared_settings(constrained=False):
                     base["time_start"] = st.number_input("First positive saved time", min_value=1e-10,
                                                          value=0.02, format="%.6g", key="time_start")
             workers = st.number_input("Worker processes", min_value=1, value=1, step=1, key="workers")
-            st.caption("Uses Phase 1 RK45 with rtol=1e-8, atol=1e-10 and δ=0.05.")
+        with st.expander("Advanced Numerical Settings", expanded=False):
+            st.caption("Optional settings shared by all conditions. Changes take effect only on Run Simulation.")
+            base["method"] = st.selectbox(
+                "Solver method", ["RK45", "DOP853", "LSODA"], key="method",
+                index=["RK45", "DOP853", "LSODA"].index(ui.DEFAULTS["method"]),
+                help="RK45 is the default. LSODA is restricted to at most 2,048 state variables by the backend.")
+            base["risk_evaluator"] = st.selectbox(
+                "Risk evaluator", ["auto", "blocked", "dense"], key="risk_evaluator",
+                index=["auto", "blocked", "dense"].index(ui.DEFAULTS["risk_evaluator"]),
+                help="auto: guarded low-rank formula; blocked: stable squared residuals; dense: original reference.")
+            base["state_storage"] = st.selectbox(
+                "State storage", ["retained", "stream"], key="state_storage",
+                index=["retained", "stream"].index(ui.DEFAULTS["state_storage"]),
+                help="stream discards sampled weights after evaluating risk and bias, reducing output memory.")
+            base["rtol"] = st.number_input("Relative tolerance (rtol)", min_value=0.0,
+                                           value=ui.DEFAULTS["rtol"], step=1e-9, format="%.2e", key="rtol")
+            base["atol"] = st.number_input("Absolute tolerance (atol)", min_value=0.0,
+                                           value=ui.DEFAULTS["atol"], step=1e-11, format="%.2e", key="atol")
+            st.caption("Smaller tolerances usually cost more. These control local integration error, "
+                       "not final risk error. Bias timescale δ remains 0.05.")
     return base, workers
 
 
@@ -167,6 +186,11 @@ def show_results(experiment):
         st.dataframe(run.summary, hide_index=True, width="stretch")
         with st.expander("Raw trajectory preview (first 1,000 rows)"):
             st.dataframe(pd.read_csv(BytesIO(run.files["trajectories.csv"]), nrows=1000), hide_index=True, width="stretch")
+        if "solver_diagnostics.csv" in run.files:
+            with st.expander("Solver diagnostics"):
+                st.caption("Saved points differ from accepted integration steps. Timings describe this saved run.")
+                st.dataframe(pd.read_csv(BytesIO(run.files["solver_diagnostics.csv"])),
+                             hide_index=True, width="stretch")
     with provenance:
         st.write(f"Saved to `{run.path}`")
         st.caption("Downloads below contain the saved run, even if you have since edited the controls. "
