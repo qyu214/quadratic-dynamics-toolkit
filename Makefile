@@ -109,6 +109,11 @@ ui:
 	$(THREAD_ENV) $(PYTHON) -m streamlit run streamlit_app.py --server.address 127.0.0.1 --server.port $(UI_PORT) --server.headless true --browser.gatherUsageStats false
 
 # Optional experimental SGD; the validated GF CLI/UI are unchanged.
+# Course entry point: fixed sample budget, three rates, no UI dependency.
+.PHONY: demo-course
+demo-course:
+	$(THREAD_ENV) $(PYTHON) -m scripts.course_demo --config configs/sgd_course_demo.json
+
 .PHONY: demo-sgd validate-sgd
 demo-sgd:
 	$(THREAD_ENV) $(PYTHON) -m src.sgd_experiments --config configs/sgd_demo.json
@@ -121,3 +126,4 @@ SGD_SPECTRAL_DIR ?= results/sgd-spectral-local
 .PHONY: validate-sgd-spectral
 validate-sgd-spectral:
 	$(THREAD_ENV) $(PYTHON) -m scripts.sgd_spectral_study --output "$(SGD_SPECTRAL_DIR)"
+

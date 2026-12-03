@@ -1,3 +1,115 @@
+# Quadratic Network Learning Dynamics — STATS 607 Final
+
+A reproducible command-line project for studying learning in quadratic teacher–student networks. This course version combines the existing gradient-flow (GF) reference and numerical tools with mini-batch SGD experiments. Its main example compares SGD step sizes at the **same fresh-sample budget**. No UI installation is needed.
+
+**Use this branch:** [feature/experimental-minibatch-sgd](https://github.com/qyu214/quadratic-dynamics-toolkit/tree/feature/experimental-minibatch-sgd). The default `main` branch is the earlier Project 2/3 baseline. This README's first section is the current course entry point; the older GF and optional-interface documentation is retained below for reference.
+
+## What the project does
+
+Gaussian inputs are labeled by a fixed, normalized quadratic teacher. A trainable quadratic student is fitted with SGD, and the exact Gaussian population risk evaluates its progress. Model details and the step-size convention are in [SGD_MODEL.md](docs/SGD_MODEL.md).
+
+The computing work has three parts:
+
+- Structure-aware matrix operations and guarded population-risk evaluation, checked against a dense reference.
+- Configurable simulations with explicit random streams, paired conditions, independent replicates and uncertainty summaries.
+- A controlled comparison of training choices under a specified resource budget, with GF available as a dynamics reference.
+
+The presentation can begin with the teacher–student problem and then explain these computing choices. Earlier GF/low-rank work supplies the foundation; the SGD implementation and experiment workflow extend it. This project does not claim a new learning algorithm or a universal optimal learning rate.
+
+## Quick start: one fixed-budget experiment
+
+From a new directory (Python 3.13 is the earlier validated environment; the course entry point is also checked with Python 3.12):
+
+```bash
+git clone --branch feature/experimental-minibatch-sgd https://github.com/qyu214/quadratic-dynamics-toolkit.git
+cd quadratic-dynamics-toolkit
+python3.13 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+make demo-course
+```
+
+The repository is private, so cloning requires repository access. No Streamlit account, UI dependency, GPU, external dataset or cluster is needed. On Windows, activate the virtual environment with `.venv\Scripts\Activate.ps1`; the Python entry point below can be used without Make.
+
+`make demo-course` reads [configs/sgd_course_demo.json](configs/sgd_course_demo.json):
+
+| Quantity | Setting |
+| --- | --- |
+| Dimension / teacher rank / student width | 64 / 32 / 16 |
+| Teacher / covariance exponents | alpha = beta = 0.35 |
+| Nominal SGD increments h | 0.001, 0.002, 0.004 |
+| Batch size / samples per trajectory | 128 / 65,536 |
+| Updates per trajectory | 512 for every h |
+| Independent replicates | 32, paired across h |
+| Initialization seed / SGD data seed | 20261118 / 90210 |
+
+This is 96 SGD trajectories in total, each with 33 saved observations. The script reuses the existing SGD/GF backend, leaving the solver and update rules unchanged. Every candidate receives the same sample budget. Its GF reference runs to its own `t = 512*h`; GF is not treated as a competing method with an equivalent sample cost.
+
+Without Make, or for a quick four-replicate smoke run:
+
+```bash
+python -m scripts.course_demo --config configs/sgd_course_demo.json --replicates 4
+```
+
+The smoke run checks the workflow; use the default 32 replicates when comparing with the documented course results. Inspect settings without running:
+
+```bash
+python -m scripts.course_demo --preview
+```
+
+## What to open afterwards
+
+The command prints a fresh directory under `results/course_demo/<UTC timestamp>/` and the endpoint table. A rerun never overwrites an existing output directory.
+
+| Output | Purpose |
+| --- | --- |
+| `figures/learning_curves.png` and `.pdf` | Mean risk minus rank floor against samples processed |
+| `figures/endpoint_comparison.png` and `.pdf` | Final candidate comparison with pointwise 95% intervals |
+| `trajectories.csv` | Every saved SGD observation, including sample count, replicate and seed information |
+| `summary.csv`, `endpoints.csv` | Means, Monte Carlo uncertainty and exact sample-budget labels |
+| `gf_reference.csv`, `paired_errors.csv` | GF references and within-replicate SGD-minus-GF diagnostics |
+| `config.json`, `resolved_conditions.json`, `metadata.json` | Replay settings, source hashes, versions, timing and success/failure status |
+| `solver_diagnostics.csv` | Actual solver/update work, including SGD sample counts |
+
+Replay a saved comparison in a new directory:
+
+```bash
+python -m scripts.course_demo --config results/course_demo/<run>/config.json --output results/course_demo/my-replay
+```
+
+Replace `<run>` with the printed directory name. Intervals are pointwise t intervals across independent replicates; pairing is within each replicate across step sizes. They are not simultaneous or search-adjusted intervals. With one replicate, uncertainty is undefined. Nonfinite failures stop the run and record a failed status; incomplete runs are not presented as successful endpoints.
+
+## Keep the two budget questions separate
+
+| Command | Question |
+| --- | --- |
+| `make demo-course` | Which tested h achieves lower risk after the same number of samples? |
+| `make demo-sgd` | How do SGD trajectories compare with GF at the same nominal GF time? |
+| `make validate-sgd-spectral SGD_SPECTRAL_DIR=results/sgd-spectral-recheck` | Reproduce the broader saved study, including both protocols and stress cases |
+
+The older `make demo-sgd` changes the number of updates with h to keep `steps*h` constant. It is **not** the fixed-sample-budget demo. The full spectral study is optional for the short course demonstration and must use a fresh output directory.
+
+For the default fixed-budget model, the saved spectral study reports endpoint mean gaps of about **0.700, 0.448 and 0.279** for the three h values. The smallest step tracks GF more closely in a separate fixed-time comparison but needs more samples to reach that time. See [the study and uncertainty tables](docs/SGD_SPECTRAL_STUDY.md) and [course-demo validation](docs/COURSE_DEMO_VALIDATION.md). Local results can differ slightly across numerical environments.
+
+The best tested h is at the grid boundary. Candidate search itself also costs computation; the per-trajectory sample budget does not include the cost of evaluating every candidate and replicate.
+
+## Checks and course handoff
+
+```bash
+make test
+```
+
+Optional UI tests require the separate UI dependencies; the course demo and its tests use only `requirements.txt`. To run the focused course/SGD checks:
+
+```bash
+python -m pytest -q tests/test_course_demo.py tests/test_sgd.py tests/test_sgd_experiments.py
+```
+
+For the course handoff, provide this branch or an equivalent source ZIP, these setup/demo instructions, and a matching 1–3 page `report-YU.pdf`. The report should explain the teacher–student question, computational implementation, one fixed-budget result, validation and limitations. The existing GF-only report needs to be updated for the SGD scope. Confirm the instructor can access the private repository. The report and presentation are separate handoff items, not files generated by this demo.
+
+<details>
+<summary>Earlier toolkit documentation: GF studies, numerical methods and optional interface</summary>
+
 # Quadratic Network Learning Dynamics
 
 A configurable simulation toolkit for the STATS 607 Final Project. **Phase 1**
@@ -553,3 +665,6 @@ statistics and paired contrasts. The report explains why better GF fidelity at
 fixed time need not give lower risk at fixed sample cost. No scaling laws are
 fitted. This work stays in experimental draft PR #6; no SGD UI or merge into
 the validated GF branch is included.
+
+</details>
+

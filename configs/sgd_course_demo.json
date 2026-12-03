@@ -1,0 +1,18 @@
+{
+  "study_id": "sgd_course_demo",
+  "model": {
+    "d": 64, "r": 32, "rs": 16,
+    "alpha": 0.35, "beta": 0.35,
+    "replicates": 32, "seed": 20261118,
+    "delta": 0.05,
+    "initialization_std": "paper", "bias_initialization": "normal",
+    "method": "RK45", "rtol": 1e-8, "atol": 1e-10,
+    "risk_evaluator": "auto", "state_storage": "retained"
+  },
+  "learning_rates": [0.001, 0.002, 0.004],
+  "batch_size": 128,
+  "sample_budget": 65536,
+  "save_every": 16,
+  "sgd_seed": 90210,
+  "noise_std": 0.0
+}

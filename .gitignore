@@ -7,3 +7,5 @@ __pycache__/
 # Raw generated data may be large; this starter tracks small pilot outputs only.
 results/experiments/
 results/sgd/
+results/course_demo/
+
