@@ -1,0 +1,69 @@
+{
+  "study_id": "sgd_learning_rate",
+  "model": {
+    "alpha": 0.35,
+    "beta": 0.35,
+    "d": 16,
+    "r": 8,
+    "rs": 4,
+    "initialization_std": "paper",
+    "bias_initialization": "normal",
+    "seed": 20261118,
+    "replicates": 16,
+    "delta": 0.05,
+    "rtol": 1e-11,
+    "atol": 1e-13,
+    "max_step": null,
+    "first_step": null,
+    "method": "DOP853",
+    "risk_evaluator": "auto",
+    "state_storage": "retained"
+  },
+  "sgd": [
+    {
+      "label": "SGD h=0.004",
+      "learning_rate": 0.004,
+      "batch_size": 128,
+      "steps": 250,
+      "seed": 90210,
+      "noise_std": 0.0,
+      "save_every": 10
+    },
+    {
+      "label": "SGD h=0.002",
+      "learning_rate": 0.002,
+      "batch_size": 128,
+      "steps": 500,
+      "seed": 90210,
+      "noise_std": 0.0,
+      "save_every": 20
+    },
+    {
+      "label": "SGD h=0.001",
+      "learning_rate": 0.001,
+      "batch_size": 128,
+      "steps": 1000,
+      "seed": 90210,
+      "noise_std": 0.0,
+      "save_every": 40
+    },
+    {
+      "label": "SGD h=0.0005",
+      "learning_rate": 0.0005,
+      "batch_size": 128,
+      "steps": 2000,
+      "seed": 90210,
+      "noise_std": 0.0,
+      "save_every": 80
+    },
+    {
+      "label": "SGD h=0.00025",
+      "learning_rate": 0.00025,
+      "batch_size": 128,
+      "steps": 4000,
+      "seed": 90210,
+      "noise_std": 0.0,
+      "save_every": 160
+    }
+  ]
+}

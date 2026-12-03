@@ -1,0 +1,61 @@
+learning_rate,batch_size,replicate,steps,initial_risk,bias_only_bound_exceeded,status,final_risk,maximum_saved_risk,failure_step,error
+0.001,1,0,2000,1.829107657335432,False,finite,0.35016293823114525,1.829107657335432,,
+0.001,1,1,2000,0.9217593284448407,False,finite,0.37990706723344075,0.9217593284448407,,
+0.001,1,2,2000,0.9752003396315826,False,finite,0.40143466185392696,0.9752003396315826,,
+0.001,1,3,2000,1.424754226380704,False,finite,0.34545242709226154,1.424754226380704,,
+0.001,32,0,2000,1.829107657335432,False,finite,0.31919774334538475,1.829107657335432,,
+0.001,32,1,2000,0.9217593284448407,False,finite,0.35838113554409173,0.9217593284448407,,
+0.001,32,2,2000,0.9752003396315826,False,finite,0.37507445958423463,0.9752003396315826,,
+0.001,32,3,2000,1.424754226380704,False,finite,0.27853190891463087,1.424754226380704,,
+0.001,128,0,2000,1.829107657335432,False,finite,0.32217748550250325,1.829107657335432,,
+0.001,128,1,2000,0.9217593284448407,False,finite,0.3562766059358464,0.9217593284448407,,
+0.001,128,2,2000,0.9752003396315826,False,finite,0.3727577831358062,0.9752003396315826,,
+0.001,128,3,2000,1.424754226380704,False,finite,0.27741789392227545,1.424754226380704,,
+0.01,1,0,200,1.829107657335432,False,finite,0.5007682001040289,1.829107657335432,,
+0.01,1,1,200,0.9217593284448407,False,finite,0.5448405301063501,1.204413945790669,,
+0.01,1,2,200,0.9752003396315826,False,finite,0.8192845274081435,1.4737826675118617,,
+0.01,1,3,200,1.424754226380704,False,finite,0.5084443941426353,1.424754226380704,,
+0.01,32,0,200,1.829107657335432,False,finite,0.3219933844030284,1.829107657335432,,
+0.01,32,1,200,0.9217593284448407,False,finite,0.3701801817752402,0.9217593284448407,,
+0.01,32,2,200,0.9752003396315826,False,finite,0.3866030905821084,0.9752003396315826,,
+0.01,32,3,200,1.424754226380704,False,finite,0.3053243758481927,1.424754226380704,,
+0.01,128,0,200,1.829107657335432,False,finite,0.31968995344568774,1.829107657335432,,
+0.01,128,1,200,0.9217593284448407,False,finite,0.36105584000563684,0.9217593284448407,,
+0.01,128,2,200,0.9752003396315826,False,finite,0.38241050642051827,0.9752003396315826,,
+0.01,128,3,200,1.424754226380704,False,finite,0.2886298456942783,1.424754226380704,,
+0.05,1,0,40,1.829107657335432,False,failed,,,37.0,SGD failed at step 37: overflow encountered in multiply. Reduce the learning rate or increase the batch size.
+0.05,1,1,40,0.9217593284448407,False,failed,,,11.0,SGD failed at step 11: overflow encountered in multiply. Reduce the learning rate or increase the batch size.
+0.05,1,2,40,0.9752003396315826,False,failed,,,23.0,SGD failed at step 23: overflow encountered in multiply. Reduce the learning rate or increase the batch size.
+0.05,1,3,40,1.424754226380704,False,failed,,,27.0,SGD failed at step 27: overflow encountered in multiply. Reduce the learning rate or increase the batch size.
+0.05,32,0,40,1.829107657335432,False,finite,0.39151607901103386,1.829107657335432,,
+0.05,32,1,40,0.9217593284448407,False,finite,0.3734111439457257,0.9346028763003665,,
+0.05,32,2,40,0.9752003396315826,False,finite,0.45542028791056083,0.9752003396315826,,
+0.05,32,3,40,1.424754226380704,False,finite,0.3620952258982538,1.424754226380704,,
+0.05,128,0,40,1.829107657335432,False,finite,0.32467301388077713,1.829107657335432,,
+0.05,128,1,40,0.9217593284448407,False,finite,0.36722085352465506,0.9217593284448407,,
+0.05,128,2,40,0.9752003396315826,False,finite,0.3837120567941709,0.9752003396315826,,
+0.05,128,3,40,1.424754226380704,False,finite,0.31145790278651775,1.424754226380704,,
+0.1,1,0,20,1.829107657335432,True,failed,,,16.0,SGD failed at step 16: overflow encountered in multiply. Reduce the learning rate or increase the batch size.
+0.1,1,1,20,0.9217593284448407,True,failed,,,8.0,SGD failed at step 8: overflow encountered in multiply. Reduce the learning rate or increase the batch size.
+0.1,1,2,20,0.9752003396315826,True,failed,,,15.0,SGD failed at step 15: overflow encountered in multiply. Reduce the learning rate or increase the batch size.
+0.1,1,3,20,1.424754226380704,True,failed,,,14.0,SGD failed at step 14: overflow encountered in multiply. Reduce the learning rate or increase the batch size.
+0.1,32,0,20,1.829107657335432,True,failed,,,19.0,SGD failed at step 19: overflow encountered in multiply. Reduce the learning rate or increase the batch size.
+0.1,32,1,20,0.9217593284448407,True,finite,59217.13163101513,59217.13163101513,,
+0.1,32,2,20,0.9752003396315826,True,finite,270707.5567397712,270707.5567397712,,
+0.1,32,3,20,1.424754226380704,True,finite,0.6646749458701517,1.424754226380704,,
+0.1,128,0,20,1.829107657335432,True,finite,17.8712897848264,23.451564863832836,,
+0.1,128,1,20,0.9217593284448407,True,finite,21.132757697154695,21.132757697154695,,
+0.1,128,2,20,0.9752003396315826,True,finite,28.17139209196301,28.17139209196301,,
+0.1,128,3,20,1.424754226380704,True,finite,16.676628839720255,16.676628839720255,,
+0.2,1,0,10,1.829107657335432,True,failed,,,9.0,SGD failed at step 9: overflow encountered in multiply. Reduce the learning rate or increase the batch size.
+0.2,1,1,10,0.9217593284448407,True,failed,,,7.0,SGD failed at step 7: overflow encountered in multiply. Reduce the learning rate or increase the batch size.
+0.2,1,2,10,0.9752003396315826,True,failed,,,8.0,SGD failed at step 8: overflow encountered in multiply. Reduce the learning rate or increase the batch size.
+0.2,1,3,10,1.424754226380704,True,failed,,,7.0,SGD failed at step 7: overflow encountered in multiply. Reduce the learning rate or increase the batch size.
+0.2,32,0,10,1.829107657335432,True,failed,,,8.0,SGD failed at step 8: overflow encountered in multiply. Reduce the learning rate or increase the batch size.
+0.2,32,1,10,0.9217593284448407,True,failed,,,9.0,SGD failed at step 9: overflow encountered in multiply. Reduce the learning rate or increase the batch size.
+0.2,32,2,10,0.9752003396315826,True,failed,,,8.0,SGD failed at step 8: overflow encountered in multiply. Reduce the learning rate or increase the batch size.
+0.2,32,3,10,1.424754226380704,True,failed,,,8.0,SGD failed at step 8: overflow encountered in multiply. Reduce the learning rate or increase the batch size.
+0.2,128,0,10,1.829107657335432,True,failed,,,8.0,SGD failed at step 8: overflow encountered in multiply. Reduce the learning rate or increase the batch size.
+0.2,128,1,10,0.9217593284448407,True,finite,5.853620556639796e+71,5.853620556639796e+71,,
+0.2,128,2,10,0.9752003396315826,True,failed,,,9.0,SGD failed at step 9: overflow encountered in multiply. Reduce the learning rate or increase the batch size.
+0.2,128,3,10,1.424754226380704,True,failed,,,8.0,SGD failed at step 8: overflow encountered in multiply. Reduce the learning rate or increase the batch size.

@@ -1,0 +1,28 @@
+{
+  "study_id": "sgd_spectral_study",
+  "constraint": {"relation": "alpha+beta", "c": 0.7, "beta_values": [0.1, 0.35, 0.6]},
+  "models": [{"d": 32, "r": 16, "rs": 8}, {"d": 64, "r": 32, "rs": 16}, {"d": 128, "r": 64, "rs": 32}],
+  "base": {"seed": 20261118, "delta": 0.05, "initialization_std": "paper", "bias_initialization": "normal",
+           "method": "RK45", "rtol": 1e-8, "atol": 1e-10, "risk_evaluator": "auto", "state_storage": "retained"},
+  "replicates": 32,
+  "sgd_seed": 90210,
+  "noise_std": 0.0,
+  "learning_rates": [0.001, 0.002, 0.004],
+  "batch_sizes": [32, 128, 512],
+  "fixed_time": 2.0,
+  "sample_budget": 65536,
+  "time_intervals": 20,
+  "budget_intervals": 32,
+  "pilot_steps": 256,
+  "pilot_repeats": 3,
+  "max_projected_comparison_seconds": 900,
+  "stability": {
+    "learning_rates": [0.01, 0.02, 0.04, 0.06, 0.08, 0.1, 0.12, 0.16, 0.2],
+    "batch_sizes": [1, 8, 32, 128],
+    "steps": 64,
+    "checkpoints": [8, 16, 32, 64],
+    "replicates": 32,
+    "explosion_factor": 10.0,
+    "sensitivity_factors": [10.0, 100.0, 1000.0]
+  }
+}

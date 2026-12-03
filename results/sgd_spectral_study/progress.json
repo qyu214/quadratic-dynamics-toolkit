@@ -1,0 +1,8 @@
+{
+  "d": 128,
+  "beta": 0.6,
+  "replicates_complete": 32,
+  "sgd_runs_complete": 5184,
+  "nonfinite_runs": 0,
+  "elapsed_seconds": 404.5402466660016
+}
