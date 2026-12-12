@@ -1,13 +1,11 @@
 import json
 import sys
-from io import BytesIO
-from zipfile import ZipFile
 
 import numpy as np
 import pandas as pd
 import pytest
 
-from src import experiments, ui_support as ui
+from src import experiments
 from src.experiment_config import ExperimentConfig
 
 
@@ -82,27 +80,24 @@ def test_inherited_parameters_still_validate():
         ExperimentConfig.from_dict(spec)
 
 
-@pytest.mark.parametrize("relation,betas", [("alpha+beta", "0, 0.35, 0.7"),
-                                           ("alpha+2*beta", "0\n0.175\n0.35")])
-def test_ui_saves_recipe_and_expansion_and_replays(tmp_path, relation, betas):
-    spec = specification()
-    experiment = ui.build_experiment(spec["base"], "Constrained sweep", relation=relation, c=.7, values=betas)
-    run = ui.execute_experiment(experiment, tmp_path/"run")
-    recipe = json.loads(run.files["config.json"])
+@pytest.mark.parametrize("relation,betas", [("alpha+beta", [0., .35, .7]),
+                                           ("alpha+2*beta", [0., .175, .35])])
+def test_save_recipe_and_replay_expansion(tmp_path, relation, betas):
+    spec = specification(relation, .7, betas)
+    experiment = ExperimentConfig.from_dict(spec)
+    path = experiments.run_experiment(experiment, tmp_path / "run")
+    recipe = json.loads((path / "config.json").read_text())
+    resolved = json.loads((path / "resolved_config.json").read_text())
     assert recipe["constrained_sweep"] == experiment.constrained_sweep.to_dict()
     assert "conditions" not in recipe
-    assert "constrained_sweep" not in run.config
-    assert len(run.config["conditions"]) == 3
-    pd.testing.assert_frame_equal(experiments.simulate_experiment(recipe),
-                                  experiments.simulate_experiment(run.config), check_exact=True)
-    pd.testing.assert_frame_equal(experiments.simulate_experiment(recipe),
-                                  experiments.simulate_experiment(recipe, workers=2), check_exact=True)
-    assert run.metadata["status"] == "complete"
-    assert len(run.endpoints) == 3
-    with ZipFile(BytesIO(run.archive())) as archive:
-        assert json.loads(archive.read("config.json")) == recipe
-        assert archive.read("solver_diagnostics.csv") == run.files["solver_diagnostics.csv"]
-    assert ui.load_run(run.path).config == run.config
+    assert "constrained_sweep" not in resolved
+    assert len(resolved["conditions"]) == 3
+    expected = experiments.simulate_experiment(recipe)
+    pd.testing.assert_frame_equal(expected, experiments.simulate_experiment(resolved), check_exact=True)
+    pd.testing.assert_frame_equal(expected, experiments.simulate_experiment(recipe, workers=2), check_exact=True)
+    assert json.loads((path / "metadata.json").read_text())["status"] == "complete"
+    assert len(pd.read_csv(path / "endpoints.csv")) == 3
+    assert len(pd.read_csv(path / "solver_diagnostics.csv")) == 3
 
 
 def test_cli_preview_validates_without_execution_or_output(tmp_path, monkeypatch, capsys):

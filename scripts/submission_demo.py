@@ -1,4 +1,4 @@
-"""Run, validate and replay the final-project example without Streamlit.
+"""Run, validate and replay the final-project example.
 
 The default example contains three spectral conditions, three paired random
 initializations per condition, and 161 saved times per trajectory. All output
@@ -62,7 +62,7 @@ def verify_bundle(path, experiment, *, floor_tolerance=1e-10):
     import numpy as np
     from src.experiment_config import ExperimentConfig
     from src.metrics import rank_risk_floor
-    from src.ui_support import read_result_csv  # This adapter has no Streamlit dependency.
+    from src.comparison import read_result_csv
 
     names = ["config.json", "resolved_config.json", "conditions.json", "metadata.json",
              "trajectories.csv", "summary.csv", "endpoints.csv", "solver_diagnostics.csv"]
@@ -80,7 +80,7 @@ def verify_bundle(path, experiment, *, floor_tolerance=1e-10):
     _require([row["condition_id"] for row in conditions] ==
              [condition.config.condition_id for condition in experiment.conditions],
              "Resolved condition identities do not match the configuration")
-    frames = {name: read_result_csv((path / f"{name}.csv").read_bytes())
+    frames = {name: read_result_csv(path / f"{name}.csv")
               for name in ("trajectories", "summary", "endpoints", "solver_diagnostics")}
     raw, diagnostics = frames["trajectories"], frames["solver_diagnostics"]
     expected_trajectories = sum(c.config.replicates for c in experiment.conditions)

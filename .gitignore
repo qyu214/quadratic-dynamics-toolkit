@@ -6,6 +6,12 @@ __pycache__/
 *.egg-info/
 # Temporary runs and generated submission archives.
 results/experiments/
+results/course_demo/
+results/sgd/
+results/*-local/
+results/*-reproduction/
+results/reproduced_gradient_flow/
+results/reproduced_fixed_budget/
 dist/
 tmp/
 SUBMISSION_MANIFEST.json

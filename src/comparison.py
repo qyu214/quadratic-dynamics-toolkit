@@ -12,6 +12,23 @@ CONDITION_COLUMNS = [
 ]
 
 
+def read_result_csv(path):
+    """Read experiment CSVs without reinterpreting names or losing float precision.
+
+    Names such as ``NA``, ``null`` and ``001`` are valid experiment/condition
+    labels. Explicit text types preserve them while numeric missing values
+    (for example one-replicate uncertainty) retain their NaN meaning.
+    """
+    float_columns = ("alpha", "beta", "time", "final_time", "rank_floor", "mean_risk", "sd_risk",
+                     "mean_abs_bias", "mcse_risk", "mean_gap_to_floor", "ci95_low", "ci95_high",
+                     "population_risk", "bias_mismatch", "gap_to_floor", "learning_rate",
+                     "peak_risk", "rhs_seconds", "risk_seconds", "integration_seconds",
+                     "runtime_seconds")
+    converters = {name: lambda value: float(value) if value else float("nan") for name in float_columns}
+    return pd.read_csv(path, keep_default_na=False, converters=converters,
+                       dtype={name: str for name in ("study_id", "condition_id", "label")})
+
+
 def summarize_results(raw):
     """Mean, sample SD, MCSE and pointwise t intervals across initializations.
 

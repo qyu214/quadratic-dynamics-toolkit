@@ -11,9 +11,11 @@ from zipfile import ZIP_DEFLATED, ZipFile
 ROOT = Path(__file__).resolve().parents[1]
 EXCLUDED_PARTS = {".git", ".venv", "__pycache__", ".pytest_cache", "dist", "tmp",
                   ".mypy_cache", ".ruff_cache", ".cache"}
-REQUIRED = {"README.md", "requirements.txt", "requirements-ui.txt", "Makefile",
+REQUIRED = {"README.md", "requirements.txt", "Makefile",
             "report/report-YU.pdf", "report/report-YU.md",
-            "scripts/submission_demo.py",
+            "scripts/submission_demo.py", "scripts/build_report.py",
+            "results/final_gradient_flow/figures/report_gradient_flow.png",
+            "results/fixed_budget_primary_20261211/figures/report_learning_rate.png",
             "configs/final_project_validation.json", "src/experiments.py",
             "requirements-report.txt",
             "docs/EXPERIMENT_AB.md", "docs/EXPERIMENT_C.md",

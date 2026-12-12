@@ -29,10 +29,10 @@ equal expected scale does not make the initial states identical. The GF time
 convention, W'=-rs grad_W R and b'=-grad_b R/delta, is unchanged across widths.
 
 The earlier `results/final_project_validation/retained-0` contains the first
-three seeds of Experiment A, so its nine trajectories were reused. Repeated
-retained/stream runs in that validation directory are timing repeats of the
-same seeds, not additional statistical evidence. Before reuse, beta=0.1,
-replicate 0 was rerun and agreed exactly in the saved population risks
+three seeds of Experiment A, so its nine trajectories were reused. The
+validation directory keeps the first run for each storage mode. Its
+`performance.csv` records all three timing repeats on the same seeds.
+Before reuse, I reran replicate 0 at beta=0.1. The saved population risks agreed exactly
 (maximum absolute difference 0). The replay check and SHA-256 digest are in
 `results/final_gradient_flow_pilot/historical_replay_check.json`.
 

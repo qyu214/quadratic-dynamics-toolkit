@@ -6,6 +6,7 @@ import pandas as pd
 import pytest
 
 from scripts.course_demo import resolve, run
+from src.comparison import read_result_csv
 from src.dgps import make_diagonal_spectrum
 from src.metrics import rank_risk_floor
 from src.risk import population_risk
@@ -23,7 +24,7 @@ def test_equal_budgets_replay_pairing_and_dense_endpoint(tmp_path):
     first = run(spec(), tmp_path / "first")
     config = json.loads((first / "config.json").read_text())
     second = run(config, tmp_path / "replay")
-    a, b = [pd.read_csv(p / "trajectories.csv", float_precision="round_trip") for p in (first, second)]
+    a, b = [read_result_csv(p / "trajectories.csv") for p in (first, second)]
     pd.testing.assert_frame_equal(a, b, check_exact=True)
     ends = a[a.samples_processed == 128]
     assert len(ends) == 6 and ends.step.eq(16).all()

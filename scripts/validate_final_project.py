@@ -1,4 +1,4 @@
-"""Validate the final-project scenario through the CLI backend and Streamlit.
+"""Validate retained and streaming solves for the final-project scenario.
 
 Uses the existing runner and output format. Timing repeats are independent
 fresh processes; model replicates are paired across modes by the original seed
@@ -113,62 +113,6 @@ def compare_runs(first, second, *, strict=True):
     return paired
 
 
-def verify_ui(spec, output, retained, stream):
-    from unittest.mock import Mock, patch
-    from streamlit.testing.v1 import AppTest
-    from src import ui_support as ui
-    from src.experiment_config import ExperimentConfig
-
-    execute = Mock(wraps=ui.execute_experiment)
-    with patch.object(ui, "RESULTS_DIR", output), patch.object(ui, "execute_experiment", execute):
-        app = AppTest.from_file(str(CONFIG.parents[1] / "streamlit_app.py"), default_timeout=60).run()
-        app.radio(key="experiment_mode").set_value("Constrained sweep").run()
-        app.text_input(key="study_id").set_value(spec["study_id"])
-        app.text_input(key="constraint_betas").set_value("0.1, 0.35, 0.6")
-        app.number_input(key="constraint_c").set_value(.7)
-        for key in ("d", "r", "rs", "time_max", "replicates", "seed", "n_time_points"):
-            app.number_input(key=key).set_value(spec["base"][key])
-        app.run()
-        assert not app.exception and not app.error and execute.call_count == 0
-        paths = []
-        for storage, reference in (("retained", retained), ("stream", stream)):
-            app.selectbox(key="state_storage").set_value(storage).run()
-            expected_calls = len(paths)
-            assert execute.call_count == expected_calls
-            # The existing large-run acknowledgment is per resolved settings.
-            acknowledgment = next(c for c in app.checkbox if c.label.startswith("I understand"))
-            acknowledgment.check().run()
-            app.button(key="run_simulation").click().run()
-            assert not app.exception and not app.error and execute.call_count == expected_calls + 1
-            run = app.session_state["completed_run"]
-            expected = copy.deepcopy(spec)
-            expected["base"]["state_storage"] = storage
-            assert run.config == ExperimentConfig.from_dict(expected).to_dict()
-            compare_runs(reference, run.path)
-            paths.append(str(run.path))
-            saved_bytes = run.files["trajectories.csv"]
-            app.selectbox(key="method").set_value("DOP853").run()
-            app.selectbox(key="risk_evaluator").set_value("blocked").run()
-            app.number_input(key="rtol").set_value(1e-9).run()
-            app.number_input(key="atol").set_value(1e-11).run()
-            app.radio(key="plot_metric").set_value("Risk minus floor").run()
-            app.radio(key="plot_scale").set_value("Log-log").run()
-            app.download_button(key="figure_png").click().run()
-            app.selectbox(key="download_artifact").set_value("solver_diagnostics.csv").run()
-            app.download_button(key="artifact_download").click().run()
-            app.button(key="prepare_zip").click().run()
-            assert app.session_state["archive_bytes"].startswith(b"PK")
-            assert app.session_state["completed_run"].files["trajectories.csv"] == saved_bytes
-            assert execute.call_count == expected_calls + 1
-            app.selectbox(key="method").set_value("RK45")
-            app.selectbox(key="risk_evaluator").set_value("auto")
-            app.number_input(key="rtol").set_value(1e-8)
-            app.number_input(key="atol").set_value(1e-10).run()
-        assert not app.exception and not app.error
-    return dict(execution_count=execute.call_count, runs=paths,
-                matched_backend=True, numerical_and_plot_edits_did_not_simulate=True)
-
-
 def comparison_figure(retained, stream, output):
     import numpy as np
     from matplotlib.figure import Figure
@@ -204,7 +148,6 @@ def main():
     parser.add_argument("--output", type=Path, default=Path("results/final_project_validation"))
     parser.add_argument("--repeats", type=int, default=3, help="Fresh-process timing repetitions, independent of model replicates")
     parser.add_argument("--worker", help=argparse.SUPPRESS)
-    parser.add_argument("--skip-ui", action="store_true", help="Skip AppTest when optional Streamlit dependencies are absent")
     args = parser.parse_args()
     if args.repeats < 1:
         parser.error("repeats must be positive")
@@ -258,10 +201,6 @@ def main():
         minimum_gap_to_floor=float(original.gap_to_floor.min()), identical_solver_work=True,
         memory_scope="fresh process peak RSS including imports; simulation peak sampled before summaries/figures",
     )
-    if not args.skip_ui:
-        summary["ui"] = verify_ui(spec, args.output / "ui-runs", retained, stream)
-    else:
-        summary["ui"] = {"skipped": True}
     (args.output / "validation.json").write_text(json.dumps(summary, indent=2, allow_nan=False) + "\n")
     print(json.dumps(summary, indent=2, allow_nan=False))
 

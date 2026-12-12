@@ -93,7 +93,7 @@ benchmark-numerics:
 report-numerics:
 	$(THREAD_ENV) $(PYTHON) -m scripts.report_numerics --input "$(BENCHMARK_DIR)"
 
-# Integrated final-project scenario and reproducible validation (UI deps required).
+# Integrated final-project scenario and reproducible validation.
 VALIDATION_DIR ?= results/final_project_validation-local
 .PHONY: demo-final validate-final
 demo-final:
@@ -101,12 +101,6 @@ demo-final:
 
 validate-final:
 	$(THREAD_ENV) $(PYTHON) -m scripts.validate_final_project --output "$(VALIDATION_DIR)" --repeats $(REPEATS)
-
-# Optional local research UI: install requirements-ui.txt first.
-UI_PORT ?= 8501
-.PHONY: ui
-ui:
-	$(THREAD_ENV) $(PYTHON) -m streamlit run streamlit_app.py --server.address 127.0.0.1 --server.port $(UI_PORT) --server.headless true --browser.gatherUsageStats false
 
 # Final hand-in: checked example, optional report rebuild, and portable source ZIP.
 .PHONY: submission-demo report submission-package
@@ -119,8 +113,7 @@ report:
 submission-package:
 	$(PYTHON) -m scripts.package_submission
 
-# Optional experimental SGD; the validated GF CLI/UI are unchanged.
-# Course entry point: fixed sample budget, three rates, no UI dependency.
+# Course demo with a fixed sample budget and three learning rates.
 .PHONY: demo-course
 demo-course:
 	$(THREAD_ENV) $(PYTHON) -m scripts.course_demo --config configs/sgd_course_demo.json

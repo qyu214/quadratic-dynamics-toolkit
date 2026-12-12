@@ -1,6 +1,6 @@
 """Experimental SGD/GF comparisons: python -m src.sgd_experiments --config FILE.
 
-Separate from the validated GF CLI/UI. Reuses its model validation, solver,
+Uses the gradient-flow model validation, solver,
 initialization, risk, rank floors, summary statistics and plotting functions.
 """
 import argparse

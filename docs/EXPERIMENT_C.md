@@ -95,7 +95,8 @@ The complete evidence is in `results/fixed_budget_primary_20261211/`:
 `main_summary.csv`, `summary.csv` and `paired_validation.csv` contain the
 statistics; `frozen_selection.json` records the selection made before
 validation. `endpoints.csv` and `executions.csv` include every run, including
-failures. Per-rate compressed scalar trajectories are under `main/` and
+failures. The archive keeps one combined table of each kind. Per-rate
+compressed scalar trajectories are under `main/` and
 `validation/`; Gaussian covariate matrices are regenerated from seeds rather
 than stored. `learning_rate_curve.png` and `.pdf` show the full grid through
 0.1, the low-risk region and numerical outcomes. `verification.json` checks

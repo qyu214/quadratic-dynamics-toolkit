@@ -65,7 +65,7 @@ The tests cover:
 - Exact numerical agreement with equivalent explicit-condition experiments
   using the same resolved values, including DOP853 and streaming settings.
 - Input-recipe and resolved-config replay, serial/parallel reproducibility,
-  saved condition grouping, complete ZIP contents and saved-run loading.
+  saved condition grouping and solver diagnostics.
 - A CLI preview that cannot call the runner, and rejection of invalid previews.
 
 The actual CLI example produced three conditions, six trajectories, 246 raw
