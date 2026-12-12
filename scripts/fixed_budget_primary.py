@@ -17,8 +17,9 @@ import numpy as np
 import pandas as pd
 import scipy
 
+from src.comparison import read_result_csv
 from src.experiment_config import SimulationConfig
-from scripts.fixed_budget_sweep import (THREAD_VARS, mean_interval, run_rate,
+from scripts.fixed_budget_sweep import (THREAD_VARS, mean_interval, rate_label, run_rate,
                                          select_rates, summarize, write_json)
 
 
@@ -117,47 +118,98 @@ def plot_results(out, summary, frozen):
     plt.close(fig)
 
 
-def verify_results(spec, out, endpoints, summary, frozen):
+def _verify_rate_file(path, stage, rate, cohort, spec):
+    """Check every saved step, including the finite prefix of a failed run."""
+    raw = read_result_csv(path)
+    if not (raw.stage.eq(stage).all() and raw.learning_rate.eq(rate).all()):
+        raise ValueError(f"Stage or learning rate mismatch in {path}")
+    if set(raw.replicate) != set(cohort.index):
+        raise ValueError(f"Missing or unexpected replicate in {path}")
+    if not raw.samples.eq(raw.step * spec["batch_size"]).all():
+        raise ValueError(f"Incorrect sample counts in {path}")
+    if not np.isfinite(raw[["population_risk", "peak_risk", "bias_mismatch"]]).all().all():
+        raise ValueError(f"Nonfinite observation in {path}")
+
+    matched = 0
+    for rep, trajectory in raw.groupby("replicate"):
+        endpoint = cohort.loc[rep]
+        for field in ("initial_state_sha256", "data_seed_sequence"):
+            if not trajectory[field].eq(endpoint[field]).all():
+                raise ValueError(f"{field} mismatch in {path}, replicate {rep}")
+        if endpoint.status == "nonfinite":
+            if not (0 < endpoint.failure_step <= endpoint.steps_planned
+                    and pd.notna(endpoint.error) and str(endpoint.error).strip()
+                    and pd.isna(endpoint.population_risk)):
+                raise ValueError(f"Invalid failure record in {path}, replicate {rep}")
+            last = endpoint.failure_step - 1
+        else:
+            last = endpoint.steps_planned
+            if not np.isfinite(endpoint.population_risk):
+                raise ValueError(f"Missing finite endpoint in {path}, replicate {rep}")
+            np.testing.assert_allclose(trajectory.population_risk.iloc[-1], endpoint.population_risk,
+                                       rtol=1e-14, atol=1e-15)
+            matched += 1
+        expected_steps = [*range(0, int(last), spec["save_every"]), last]
+        if endpoint.last_finite_step != last or trajectory.step.tolist() != expected_steps:
+            raise ValueError(f"Incorrect saved steps in {path}, replicate {rep}")
+        np.testing.assert_allclose(trajectory.peak_risk.iloc[-1], endpoint.peak_risk,
+                                   rtol=1e-14, atol=1e-15)
+    return matched
+
+
+def _check_results(spec, out, endpoints, summary, frozen):
+    validate_spec(spec)
     checks = {}
+    finite_count = 0
+    if set(endpoints.stage) != {"main", "validation"}:
+        raise ValueError("Expected both main and validation endpoints")
+    if not endpoints.status.isin(["stable_observed", "exploding_finite", "nonfinite"]).all():
+        raise ValueError("Unknown trajectory status")
     for stage, rates in (("main", spec["main_rates"]), ("validation", frozen["validation_rates"])):
         g = endpoints[endpoints.stage == stage]
         n = spec[stage]["replicates"]
-        assert len(g) == n*len(rates)
-        assert set(g.learning_rate) == set(rates)
-        assert not g.duplicated(["learning_rate", "replicate"]).any()
-        assert all(set(x.replicate) == set(range(n)) for _, x in g.groupby("learning_rate"))
-        assert g.sample_budget.eq(spec["sample_budget"]).all()
-        assert g.steps_planned.eq(spec["sample_budget"]//spec["batch_size"]).all()
-        assert g.groupby("replicate").initial_state_sha256.nunique().eq(1).all()
-        assert g.groupby("replicate").data_seed_sequence.nunique().eq(1).all()
+        expected = pd.MultiIndex.from_product([rates, range(n)])
+        actual = pd.MultiIndex.from_frame(g[["learning_rate", "replicate"]])
+        if not actual.sort_values().equals(expected):
+            raise ValueError(f"Missing, duplicate or unexpected {stage} endpoints")
+        if not (g.sample_budget.eq(spec["sample_budget"]).all()
+                and g.steps_planned.eq(spec["sample_budget"] // spec["batch_size"]).all()):
+            raise ValueError(f"Incorrect {stage} sample budget")
+        for field in ("initial_state_sha256", "data_seed_sequence"):
+            if g[field].isna().any() or not g.groupby("replicate")[field].nunique().eq(1).all():
+                raise ValueError(f"Unpaired {field} in {stage}")
+
+        files = {out / stage / f"trajectories_{rate_label(h)}.csv.gz": h for h in rates}
+        present = set((out / stage).glob("trajectories_*.csv.gz"))
+        if present != set(files):
+            differences = sorted(p.name for p in present.symmetric_difference(files))
+            raise ValueError(f"Missing or unexpected {stage} trajectory files: {differences}")
+        for path, rate in files.items():
+            cohort = g[g.learning_rate == rate].set_index("replicate")
+            finite_count += _verify_rate_file(path, stage, rate, cohort, spec)
         checks[stage] = dict(rates=len(rates), runs=len(g), replicates_per_rate=n,
                              nonfinite=int(g.status.eq("nonfinite").sum()),
                              finite_excursions=int(g.status.eq("exploding_finite").sum()))
-    finite_count = 0
-    for stage in ("main", "validation"):
-        for path in (out/stage).glob("trajectories_*.csv.gz"):
-            raw = pd.read_csv(path)
-            assert not raw.duplicated(["learning_rate", "replicate", "step"]).any()
-            assert raw.samples.eq(raw.step*spec["batch_size"]).all()
-            for rep, trajectory in raw.groupby("replicate"):
-                rate = float(trajectory.learning_rate.iloc[0])
-                # Roundoff in CSV rate parsing is matched to the source grid.
-                endpoint = endpoints[(endpoints.stage == stage) & (endpoints.replicate == rep)
-                                     & np.isclose(endpoints.learning_rate, rate, rtol=1e-14)].iloc[0]
-                if endpoint.status != "nonfinite":
-                    row = trajectory[trajectory.samples == spec["sample_budget"]].iloc[0]
-                    np.testing.assert_allclose(row.population_risk, endpoint.population_risk, rtol=1e-14, atol=1e-15)
-                    np.testing.assert_allclose(row.peak_risk, endpoint.peak_risk, rtol=1e-14, atol=1e-15)
-                    finite_count += 1
-                else:
-                    assert trajectory.step.max() < endpoint.failure_step
-                    assert pd.notna(endpoint.error)
-    incomplete = summary.n_completed < summary.n
-    assert summary.loc[incomplete, "mean_risk"].isna().all()
+
+    if finite_count != endpoints.population_risk.notna().sum():
+        raise ValueError("Incomplete verification of finite endpoints")
+    pd.testing.assert_frame_equal(summary.reset_index(drop=True), summarize(endpoints),
+                                  check_dtype=False, rtol=1e-12, atol=1e-14)
     checks.update(status="passed", finite_endpoints_matched_to_raw=finite_count,
                   complete_cohort_scoring=True, independent_seed_roots=True,
                   paired_initialization_and_data_across_rates=True)
-    write_json(out/"verification.json", checks)
+    return checks
+
+
+def verify_results(spec, out, endpoints, summary, frozen):
+    """Record failures too, so a failed recheck cannot leave a stale pass."""
+    path = Path(out) / "verification.json"
+    try:
+        checks = _check_results(spec, Path(out), endpoints, summary, frozen)
+    except Exception as exc:
+        write_json(path, {"status": "failed", "error": str(exc)})
+        raise
+    write_json(path, checks)
     return checks
 
 

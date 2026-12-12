@@ -31,6 +31,12 @@ def mean_interval(values):
     half = float(t.ppf(.975, len(values)-1) * values.std(ddof=1) / np.sqrt(len(values)))
     return mean, mean-half, mean+half
 
+
+def rate_label(rate):
+    """Use the same lossless filename suffix for writing and validating a rate."""
+    return format(float(rate), ".17g").replace(".", "p")
+
+
 def run_rate(spec, stage, rate, budgets, out):
     split = spec[stage]
     cfg = SimulationConfig(**{**spec["model"], "seed":split["init_seed"]})
@@ -69,7 +75,8 @@ def run_rate(spec, stage, rate, budgets, out):
             except SGDStabilityError as exc:
                 failure_step,error=exc.step,exc.reason
         elapsed=perf_counter()-tick
-        if failure_step is not None and last and last["step"] % spec["save_every"]:
+        if (failure_step is not None and last and last["step"] % spec["save_every"]
+                and last["samples"] not in budgets):
             raw.append({**identity,**last})
         executions.append({**identity,"steps_planned":steps,"last_finite_step":last.get("step"),
                            "failure_step":failure_step,"error":error,"seconds":elapsed})
@@ -85,7 +92,7 @@ def run_rate(spec, stage, rate, budgets, out):
                             "failure_step":None if complete else failure_step,
                             "last_finite_step":budget//batch if complete else last.get("step"),
                             "error":"" if complete else error})
-    label=format(float(rate),".17g").replace(".","p")
+    label = rate_label(rate)
     directory=out/stage
     directory.mkdir(exist_ok=True)
     pd.DataFrame(records).to_csv(directory/f"endpoints_{label}.csv",index=False)

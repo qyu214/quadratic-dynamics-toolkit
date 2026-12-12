@@ -100,15 +100,16 @@ compressed scalar trajectories are under `main/` and
 `validation/`; Gaussian covariate matrices are regenerated from seeds rather
 than stored. `learning_rate_curve.png` and `.pdf` show the full grid through
 0.1, the low-risk region and numerical outcomes. `verification.json` checks
-run counts, pairing, complete-cohort scoring and all 800 finite endpoints
-against the raw trajectories.
+the complete file list, replicate IDs, saved steps, pairing, failure prefixes
+and all 800 finite endpoints against the raw trajectories.
 
 Main initialization/data seed roots are 2026121121/2026121122; validation
 roots are 2026121123/2026121124. Derived seed sequences and initial-state
 hashes are stored per run. The metadata records software versions, thread
 settings, source hashes and execution times. The execution-time shared helper
 is preserved under `execution_sources/`; its hash matches the recorded run.
-The current helper retains the same simulation and statistics functions.
+The current runner also verifies every scheduled checkpoint and avoids saving
+a checkpoint twice when a later update fails.
 The tests in
 `tests/test_fixed_budget_primary.py` and `tests/test_fixed_budget_sweep.py`
 cover the selection protocol, seed separation, budgets and failure handling.

@@ -40,3 +40,22 @@ def test_nested_budget_prefix_equals_separate_run(tmp_path):
     for name in ['population_risk','gap_to_floor','peak_risk','initial_state_sha256','data_seed_sequence']:
         assert first[name].equals(short[name])
     assert first.status.eq('stable_observed').all()
+
+
+def test_failure_immediately_after_budget_does_not_duplicate_observation(tmp_path, monkeypatch):
+    from scripts import fixed_budget_sweep as sweep
+    from src.sgd import SGDStabilityError
+
+    def fail_after_first_batch(*args, observer, **kwargs):
+        observer(0, 1., 0.)
+        observer(1, .8, 0.)
+        raise SGDStabilityError(2, "test overflow")
+
+    monkeypatch.setattr(sweep, "solve_minibatch_sgd", fail_after_first_batch)
+    spec = specification()
+    spec["main"]["replicates"] = 2
+    batch = spec["batch_size"]
+    runs = run_rate(spec, "main", .002, [batch, 2 * batch], tmp_path)
+    assert [r["status"] for r in runs] == ["stable_observed", "nonfinite"] * 2
+    raw = pd.read_csv(next((tmp_path / "main").glob("trajectories_*.csv.gz")))
+    assert raw.groupby("replicate").step.apply(list).tolist() == [[0, 1], [0, 1]]
