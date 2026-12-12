@@ -19,7 +19,7 @@ import pandas as pd
 import scipy
 from scipy.stats import t as student_t
 
-from src.comparison import summarize_results
+from src.comparison import read_result_csv, summarize_results
 from src.dgps import initialize_bias, initialize_student
 from src.experiment_config import ExperimentConfig
 from src.experiments import _run_replicate
@@ -40,7 +40,7 @@ def import_source(source, experiment):
     """Validate reusable trajectories, preserving one observation per seed/time."""
     source = Path(source)
     old = ExperimentConfig.from_dict(json.loads((source / "resolved_config.json").read_text()))
-    raw = pd.read_csv(source / "trajectories.csv", float_precision="round_trip")
+    raw = read_result_csv(source / "trajectories.csv")
     diagnostic_path = source / "solver_diagnostics.csv"
     diagnostics = pd.read_csv(diagnostic_path) if diagnostic_path.exists() else pd.DataFrame()
     imported = {}
@@ -48,27 +48,40 @@ def import_source(source, experiment):
         for previous in old.conditions:
             if scientific_settings(condition.config) != scientific_settings(previous.config):
                 continue
+            cfg = condition.config
+            expected_times = cfg.build_times()
+            expected_floor = rank_risk_floor(cfg.d, cfg.beta, cfg.alpha, cfg.rs, cfg.r)
             matching = raw[raw.condition_id == previous.config.condition_id]
             for rep, group in matching.groupby("replicate"):
+                if rep != int(rep):
+                    raise ValueError(f"Invalid replicate in {source}")
                 rep = int(rep)
-                if rep < 0 or rep >= condition.config.replicates:
+                if rep < 0 or rep >= cfg.replicates:
                     continue
                 group = group.sort_values("time").copy()
-                if len(group) != len(condition.config.build_times()) or not np.array_equal(
-                        group.time.to_numpy(), condition.config.build_times()):
+                times = group.time.to_numpy()
+                # geomspace can differ by a few ulps between math libraries.
+                if (len(times) != len(expected_times) or np.any(np.diff(times) <= 0)
+                        or not np.allclose(times, expected_times, rtol=8*np.finfo(float).eps, atol=0)):
                     raise ValueError(f"Time grid mismatch in {source}, replicate {rep}")
                 if not np.isfinite(group[["population_risk", "bias_mismatch", "gap_to_floor"]]).all().all():
                     raise ValueError(f"Nonfinite source trajectory in {source}")
-                cfg = condition.config
                 for key in ("d", "r", "rs", "alpha", "beta", "seed"):
                     if not (group[key] == getattr(cfg, key)).all():
                         raise ValueError(f"Source {key} disagrees with configuration in {source}")
-                expected_floor = rank_risk_floor(cfg.d, cfg.beta, cfg.alpha, cfg.rs, cfg.r)
+                seed = [cfg.seed, cfg.d, cfg.rs, rep]
+                if any(json.loads(value) != seed for value in group.seed_sequence.unique()):
+                    raise ValueError(f"Incorrect seed sequence in {source}, replicate {rep}")
                 if not np.allclose(group.rank_floor, expected_floor, atol=1e-14, rtol=1e-13):
                     raise ValueError(f"Incorrect source rank floor in {source}")
                 if not np.allclose(group.population_risk - group.rank_floor,
                                    group.gap_to_floor, atol=1e-13, rtol=1e-12):
                     raise ValueError(f"Inconsistent source risk floor in {source}")
+                # Both are grouping keys. Imported and fresh replicates must
+                # share the exact same values when computing means and CIs.
+                group["time"] = expected_times
+                group["rank_floor"] = expected_floor
+                group["gap_to_floor"] = group.population_risk - expected_floor
                 group["source_run"] = str(source)
                 group["study_id"] = experiment.study_id
                 group["condition_id"] = condition.config.condition_id
@@ -81,7 +94,10 @@ def import_source(source, experiment):
                         diag = rows.iloc[0].to_dict()
                 diag.update(study_id=experiment.study_id, condition_id=condition.config.condition_id,
                             label=condition.label, replicate=rep, source_run=str(source), status="complete")
-                imported[condition.config.condition_id, rep] = (group, diag)
+                key = cfg.condition_id, rep
+                if key in imported:
+                    raise ValueError(f"Overlapping trajectories in {source} for {key}")
+                imported[key] = (group, diag)
     return imported
 
 
@@ -110,8 +126,9 @@ def initialization_table(experiment):
             rng = np.random.default_rng(np.random.SeedSequence([cfg.seed, cfg.d, cfg.rs, rep]))
             W = initialize_student(rng, cfg.d, cfg.rs, cfg.initialization_std)
             b = initialize_bias(rng, cfg.bias_initialization)
+            std = cfg.d**(-.5) if cfg.initialization_std == "paper" else cfg.initialization_std
             rows.append(dict(condition_id=cfg.condition_id, rs=cfg.rs, beta=cfg.beta,
-                             replicate=rep, W_entry_sd=cfg.d**(-.5),
+                             replicate=rep, W_entry_sd=std,
                              normalized_weight_trace=float(np.sum(W*W)/cfg.rs), b0=b,
                              W0_sha256=hashlib.sha256(W.tobytes()).hexdigest()))
     return pd.DataFrame(rows)

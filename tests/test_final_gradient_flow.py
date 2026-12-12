@@ -7,6 +7,7 @@ import pandas as pd
 import pytest
 
 from scripts.final_gradient_flow import import_source, initialization_table, paired_contrasts, run
+from src.comparison import summarize_results
 from src.experiment_config import Condition, ExperimentConfig, SimulationConfig
 from src.experiments import _run_replicate
 
@@ -28,6 +29,33 @@ def test_reuse_requires_matching_teacher_rank_and_complete_time_grid(tmp_path):
         import_source(tmp_path, target)
 
 
+def test_reuse_aligns_roundoff_before_grouping_and_rejects_changed_data(tmp_path):
+    cfg = SimulationConfig(d=8, r=4, rs=2, time_max=.1, n_time_points=5, replicates=2)
+    condition = Condition("a", cfg)
+    experiment = ExperimentConfig("study", (condition,))
+    (tmp_path / "resolved_config.json").write_text(json.dumps(experiment.to_dict()))
+    path = tmp_path / "trajectories.csv"
+    first, second = [pd.DataFrame(_run_replicate(("study", condition, rep))[0]) for rep in (0, 1)]
+    first.loc[1, "time"] = np.nextafter(first.loc[1, "time"], np.inf)
+    first["rank_floor"] = np.nextafter(first.rank_floor, np.inf)
+    first.to_csv(path, index=False)
+    imported, _ = import_source(tmp_path, experiment)[cfg.condition_id, 0]
+    summary, _ = summarize_results(pd.concat([imported, second]))
+    np.testing.assert_array_equal(summary.time, cfg.build_times())
+    assert summary.n.eq(2).all()
+
+    for bad_time in (0., cfg.build_times()[1] + 1e-9):
+        altered = first.copy()
+        altered.loc[1, "time"] = bad_time
+        altered.to_csv(path, index=False)
+        with pytest.raises(ValueError, match="Time grid mismatch"):
+            import_source(tmp_path, experiment)
+    first.loc[0, "seed_sequence"] = "[0, 8, 2, 0]"
+    first.to_csv(path, index=False)
+    with pytest.raises(ValueError, match="seed sequence"):
+        import_source(tmp_path, experiment)
+
+
 def test_initializations_pair_beta_without_claiming_width_pairing():
     config = SimulationConfig(d=8, r=4, rs=2, replicates=2)
     experiment = ExperimentConfig("check", (
@@ -40,6 +68,8 @@ def test_initializations_pair_beta_without_claiming_width_pairing():
         assert matched.b0.nunique() == 1
     assert table.W_entry_sd.nunique() == 1
     assert table.W_entry_sd.iloc[0] == 8**(-.5)
+    custom = Condition("custom", replace(config, initialization_std=.1))
+    assert initialization_table(ExperimentConfig("check", (custom,))).W_entry_sd.eq(.1).all()
 
 
 def test_paired_uncertainty_uses_seed_differences():
