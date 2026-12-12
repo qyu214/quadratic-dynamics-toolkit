@@ -1,3 +1,4 @@
+OPENBLAS_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 /Users/qyyu/Downloads/stats607-submit.tdOCby/validation-venv/bin/python -m pytest -q
 ........................................................................ [ 23%]
 ........................................................................ [ 46%]
 ........................................................................ [ 69%]
@@ -16,4 +17,4 @@ tests/test_final_gradient_flow.py::test_reuse_requires_matching_teacher_rank_and
     raw = pd.read_csv(source / "trajectories.csv", float_precision="round_trip")
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-309 passed, 5 warnings in 50.24s
+309 passed, 5 warnings in 49.98s

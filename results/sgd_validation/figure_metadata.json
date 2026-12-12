@@ -1,8 +1,0 @@
-{
-  "figure_source": {
-    "commit": "df67a886d7015babeb0308d262724091a41dd93e",
-    "tracked_files_modified": false
-  },
-  "numerical_source_commit": "fc1944cd9abd6bf2a5b5ca2628299e3a6f9cce08",
-  "note": "Only tick labels regenerated from recorded CSV results; no simulation rerun or changed numerical values."
-}

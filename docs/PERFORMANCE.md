@@ -4,8 +4,26 @@ The baseline solver is retained in `scripts/_phase1_reference.py`, and the
 original dense risk/gradient is in `src/methods.py`.
 
 Measured improvements preserve the existing GF RHS and tolerance defaults.
-[Full tables](BENCHMARK_TABLES.md) include every tested configuration and timing
-ranges; [raw measurements](../results/performance/numerics/) include all repeats.
+[CSV tables](../results/performance/numerics/tables/) include every tested
+configuration and timing range; [raw measurements](../results/performance/numerics/)
+include all repeats.
+
+## Starting point
+
+Project 2 supplied the dense reference implementation. In Project 3, profiling
+showed that risk and gradient evaluation accounted for 86.6% of one d=256,
+rs=64 trajectory. Rewriting the GF vector field using W^T Sigma W reduced its
+matrix work from O(d^2 rs) to O(d rs^2). At that setting, median trajectory time
+fell from 2.177 to 0.699 seconds over five repeats
+([measurements](../results/performance/algorithmic_benchmark.csv)).
+
+Project 3 also added parallel trajectories with deterministic seeds. A longer,
+15-trajectory d=256 study took 12.162 seconds with one worker and 5.739 seconds
+with four, using three timing repeats and one BLAS thread per process
+([measurements](../results/performance/parallel_benchmark.csv)). The final
+project builds on this code with stable risk evaluation, compact teacher
+storage and streaming outputs. The benchmarks below measure these additions
+and examine when the existing parallel runner is useful.
 
 ## Baseline protocol
 
@@ -19,11 +37,6 @@ it is the operating system process high-water mark, not Python-only allocations.
 RHS and risk timers are nested in total time. Integration time includes RHS.
 The accepted-step count comes from the public RK45.step method; saved time points
 are not internal steps. Rejected steps are not exposed by SciPy.
-
-```bash
-python -m scripts.benchmark_numerics --dimensions 256 512 --output results/performance/numerics/baseline.jsonl
-python -m scripts.benchmark_numerics --dimensions 1024 2048 --output results/performance/numerics/baseline_large.jsonl
-```
 
 | d | rs | total s | RHS s | risk s | peak MiB | saved states MiB | accepted steps | nfev |
 |---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -47,7 +60,7 @@ remains dominant at proportional width. The covariance is already a vector;
 only the teacher is stored densely. solve_ivp retains all requested W states
 and transiently concatenates output blocks, so the final array size alone
 underestimates the peak. Parallel execution already exists and multiplies
-per-worker memory. Plotting and orchestration will be measured separately.
+per-worker memory. Plotting and orchestration are measured separately below.
 
 
 ## Risk identity and cancellation handling
@@ -202,7 +215,7 @@ At d=32,rs=8, one worker takes 0.079 s while two take 0.790 s and four 0.929 s:
 startup dominates. At d=512,rs=128, serial takes 0.624 s; neither pool helps.
 At d=1024,rs=256, two workers improve 3.72 s to 3.52 s, while four take 3.90 s.
 Do not assume more workers help short studies. Longer jobs may amortize startup,
-but were not benchmarked here. Existing parallelism was not reimplemented.
+as in the Project 3 comparison above.
 
 Summary/DataFrame processing takes roughly 0.007–0.013 s; CSV writing is also
 small. PNG/PDF plotting takes about 0.43–0.54 s for the two figures, dominating
@@ -251,39 +264,6 @@ the guarded and residual implementations avoid that cancellation.
 | Smaller output grids | User choice | Reduce storage/evaluation cost; do not assume fewer internal steps |
 | Integration restarts/checkpoints | Not adopted | Would disturb adaptivity; the simpler sampling loop already gives meaningful memory savings |
 | More workers | Existing option retained | Helps only when work amortizes spawn/IPC costs and memory permits; four workers did not help the tested short studies |
-
-## Planning experiments up to d=8192
-
-The measured scaling runs stop at d=2048. **The following are array-size estimates,
-not d=8192 benchmarks or runtime forecasts.** Let n=d*rs+1. One state uses 8n bytes;
-the final retained output array uses 8nN bytes, with additional temporary blocks
-and concatenation during solve_ivp. RK45 stores 7n stage entries; DOP853 stores
-16n extended stage entries in the tested SciPy version. These are lower bounds
-on workspace, not peak-memory estimates.
-
-| d | rs | one state MiB | dense teacher MiB | 101 saved states MiB | RK45 stages MiB | DOP853 stages MiB |
-|---:|---:|---:|---:|---:|---:|---:|
-|2048|32|0.50|32|50.5|3.5|8|
-|2048|512|8|32|808|56|128|
-|8192|32|2|512|202|14|32|
-|8192|2048|128|512|12928|896|2048|
-
-For d=8192,rs=32, start with one BLAS thread and one worker, compact spectra,
-RK45 at the existing tolerances, and streaming for dense output grids. Begin
-with a short run, inspect nfev, fallback counts and process RSS, then validate
-risk **and bias** against tighter tolerances. The compact teacher alone avoids
-a 512 MiB logical dense array. Measured small-width gains support testing this
-regime, but no 8192 runtime is promised.
-
-For d=8192,rs=2048, a single weight state is 128 MiB, and 101 retained outputs
-alone require about 12.6 GiB. Solver/RHS workspaces add substantially more.
-Streaming removes the retained-output term but cannot remove O(d rs^2)
-arithmetic or O(d rs) states/stages. Proportional width remains cubic work in d;
-low-rank risk is not a cure for this regime. Start with one worker on a machine
-with ample measured memory headroom, a short grid, and verify resources before
-extending the horizon. Avoid LSODA/BDF/Radau with an unstructured dense Jacobian:
-at this size one Jacobian would require roughly 2 PiB, before factorization.
-No large-state implicit benchmark was attempted.
 
 ## Reproduction and limitations
 

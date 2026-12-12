@@ -13,7 +13,7 @@ EXCLUDED_PARTS = {".git", ".venv", "__pycache__", ".pytest_cache", "dist", "tmp"
                   ".mypy_cache", ".ruff_cache", ".cache"}
 REQUIRED = {"README.md", "requirements.txt", "requirements-ui.txt", "Makefile",
             "report/report-YU.pdf", "report/report-YU.md",
-            "docs/PRESENTATION_NOTES.md", "scripts/submission_demo.py",
+            "scripts/submission_demo.py",
             "configs/final_project_validation.json", "src/experiments.py",
             "requirements-report.txt",
             "docs/EXPERIMENT_AB.md", "docs/EXPERIMENT_C.md",

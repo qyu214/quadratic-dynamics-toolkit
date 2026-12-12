@@ -1,7 +1,0 @@
-protocol,d,projected_sgd_seconds
-fixed_time,32,53.58975826493406
-fixed_time,64,85.04130466917559
-fixed_time,128,149.24880337184732
-fixed_budget,32,22.579403336159885
-fixed_budget,64,31.42526399041526
-fixed_budget,128,50.27669826988131

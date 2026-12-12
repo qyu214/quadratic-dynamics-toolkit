@@ -1,8 +1,8 @@
 # Mini-batch SGD: mathematical conventions
 
 SGD uses the same Gaussian model, normalization, initialization and
-population-risk evaluator as gradient flow. The comparison runner is
-`python -m src.sgd_experiments`.
+population-risk evaluator as gradient flow. [Experiment C](EXPERIMENT_C.md)
+studies how its learning rate affects final risk at a fixed sample budget.
 
 ## Sample loss and its expectation
 
@@ -129,10 +129,12 @@ The runner saves initial-state hashes, all seed sequences, complete settings,
 versions/source revision, diagnostics, exact risks and bias mismatches, paired
 SGD-minus-GF errors, summary statistics and PNG/PDF figures. GF is evaluated at
 the union of the actual saved SGD times, without interpolating SGD iterates.
-In `src.sgd_experiments`, all compared SGD configurations must end at the same
-effective GF time. The separate [spectral research study](SGD_SPECTRAL_STUDY.md)
-also supports a fixed-sample-budget protocol: endpoints then have different
-times `t=h*N/batch`, and GF is a drift guide rather than a sample-cost competitor.
+In `src.sgd_experiments`, all compared SGD configurations end at the same
+effective GF time. [Experiment C](EXPERIMENT_C.md) instead fixes the total sample
+budget N using `scripts.fixed_budget_primary`. Every rate receives N/batch
+updates, with endpoint times `t=h*N/batch`. This comparison measures final
+population risk after equal sample use; it does not compare rates at equal GF
+time.
 
 Only current weights, batches and scalar trajectories are retained; the final
 weights are available from the Python solver return value. The solver uses

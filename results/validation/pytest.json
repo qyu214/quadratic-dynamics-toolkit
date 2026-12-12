@@ -1,12 +1,11 @@
 {
   "command": [
-    "/Users/qyyu/Downloads/stats607-submit.tdOCby/validation-venv/bin/python",
-    "-m",
-    "pytest",
-    "-q"
+    "make",
+    "test",
+    "PYTHON=/Users/qyyu/Downloads/stats607-submit.tdOCby/validation-venv/bin/python"
   ],
   "exit_code": 0,
-  "elapsed_seconds": 50.58405412500724,
+  "elapsed_seconds": 50.391037375,
   "log": "results/validation/pytest.log",
   "thread_environment": {
     "OPENBLAS_NUM_THREADS": "1",

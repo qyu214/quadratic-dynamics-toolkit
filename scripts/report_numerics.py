@@ -133,7 +133,7 @@ def main():
     save(fig,plots,'output_storage')
     sections=['# Measured benchmark tables',f'All values below are medians of {repeat_note} fresh-process measurements. '
               'CSV tables also retain minima and maxima. Times are seconds; memory is process peak MiB. '
-              'See [the report](PERFORMANCE.md) for protocol, reference validation and limitations.']
+              'See docs/PERFORMANCE.md in the source repository for protocol, reference validation and limitations.']
     for heading,frame,columns in [
         ('Scaling',scale,['regime','d','rs','variant','runtime_seconds_median','risk_seconds_median','peak_mib_median','nfev_median','accepted_steps_median','risk_max_abs_error_median','bias_max_abs_error_median']),
         ('Tolerance, step and output-grid controls',control,['method','rtol','max_step','points','runtime_seconds_median','nfev_median','accepted_steps_median','risk_max_abs_error_median','bias_max_abs_error_median']),
@@ -147,8 +147,9 @@ def main():
                  'Maximum absolute difference from archived Phase 1 RK45 for all RK45 optimization variants: '
                  f"risk {agreement.risk_difference.max():.3g}, bias {agreement.bias_difference.max():.3g}. "
                  f"Maximum differences in nfev / accepted steps: {agreement.nfev_difference.abs().max()} / {agreement.accepted_steps_difference.abs().max()}."]
-    Path('docs/BENCHMARK_TABLES.md').write_text('\n\n'.join(sections)+'\n')
-    print(f'Saved {tables}, {plots}, and docs/BENCHMARK_TABLES.md')
+    report_path = tables / 'benchmark_tables.md'
+    report_path.write_text('\n\n'.join(sections)+'\n')
+    print(f'Saved {tables}, {plots}, and {report_path}')
 
 
 if __name__=='__main__':

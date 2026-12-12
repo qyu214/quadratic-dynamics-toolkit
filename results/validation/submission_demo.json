@@ -1,7 +1,7 @@
 {
   "status": "passed",
-  "created_utc": "20261212T034527.849993Z",
-  "config_path": "/private/tmp/stats607-extracted-m3q1_cgc/quadratic-dynamics-toolkit/configs/final_project_validation.json",
+  "created_utc": "20261212T041103.443691Z",
+  "config_path": "/Users/qyyu/Downloads/stats607-submit.tdOCby/quadratic-dynamics-toolkit/configs/final_project_validation.json",
   "checks": {
     "run": {
       "all_artifacts_present": true,
@@ -61,10 +61,10 @@
     "rank_floor": 0.0,
     "gap_to_floor": 0.0
   },
-  "elapsed_seconds": 5.769381666032132,
+  "elapsed_seconds": 5.860577832965646,
   "simulation_seconds": {
-    "run": 2.413514874991961,
-    "replay": 2.394538541964721
+    "run": 2.352390500018373,
+    "replay": 2.5188432920258492
   },
   "notes": [
     "Exact replay is checked within this environment; no cross-platform bitwise claim.",
