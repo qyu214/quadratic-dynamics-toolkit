@@ -1,10 +1,10 @@
 # Baseline Performance
 
-I used the Project 2 code as the baseline, before making any optimizations. A copy is kept in the `project2-baseline` branch. The simulations use SciPy's RK45 solver with `rtol=1e-6` and `atol=1e-8`.
+I used the Project 2 code as the baseline, before making any optimizations. The simulations use SciPy's RK45 solver with `rtol=1e-6` and `atol=1e-8`.
 
 ## 1. Runtime
 
-I ran `make all` on my Mac and timed the complete workflow, including simulation, analysis, and plotting. The existing tests also passed (`14 passed`).
+I ran `make all` on my Mac and timed the complete workflow, including simulation, analysis, and plotting.
 
 | Experiment | Setting | Trajectories | Simulation time |
 | --- | --- | ---: | ---: |
@@ -30,7 +30,7 @@ I profiled one `d=256`, `r_s=64` trajectory with `alpha=beta=0.35` and `T=160`, 
 
 The simulation took 2.245 s under `cProfile`; about **86.6%** was spent in `population_risk_and_gradients`. The solver called it 9,398 times, with another 101 calls to evaluate the risk at saved time points.
 
-Each call forms `W @ W.T / r_s` and a dense weighted residual matrix, then multiplies that matrix by `W`. The RHS also calculates the risk even though the solver only needs gradients. I will focus on these calculations in the optimized version. Since profiling adds overhead, I will use separate timings to measure speedup.
+Each call forms `W @ W.T / r_s` and a dense weighted residual matrix, then multiplies that matrix by `W`. The RHS also calculates the risk even though the solver only needs gradients. These calculations motivated the [low-rank implementation](OPTIMIZATION.md). Separate timings measure speedup without profiling overhead.
 
 Profiler summary: `results/performance/profile_summary.txt`. The raw `baseline.prof` file can be regenerated with `make profile`.
 
@@ -49,7 +49,7 @@ I used macOS `/usr/bin/time -l` on the same `d=256`, `r_s=64`, `T=160` trajector
 | Maximum resident set size | 131.1 MiB |
 | Peak memory footprint | 104.7 MiB |
 
-These are measurements for the whole Python process, including SciPy and other libraries. The log is in `results/performance/memory_baseline.log`. I will use the same setup for the optimized version.
+These are measurements for the whole Python process, including SciPy and other libraries. The log is in `results/performance/memory_baseline.log`.
 
 ## 5. Numerical stability
 

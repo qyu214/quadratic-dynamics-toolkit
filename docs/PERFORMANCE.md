@@ -1,14 +1,11 @@
 # Numerical performance investigation
 
-Base: Phase 1 commit `0a91e181f5ec12a85d2932534671461933f866ab`.
-The archived solver in `scripts/_phase1_reference.py` differs only in its import
-path and header. The original dense risk/gradient remains in `src/methods.py`.
-The original 87 tests passed before changes (11.33 seconds).
+The baseline solver is retained in `scripts/_phase1_reference.py`, and the
+original dense risk/gradient is in `src/methods.py`.
 
 Measured improvements preserve the existing GF RHS and tolerance defaults.
 [Full tables](BENCHMARK_TABLES.md) include every tested configuration and timing
 ranges; [raw measurements](../results/performance/numerics/) include all repeats.
-Tests, raw results, and plots are committed with the implementation.
 
 ## Baseline protocol
 
@@ -102,7 +99,7 @@ exact representable residuals, rank-deficient teachers, and attainable floors.
 
 ## Integration methods and reference validation
 
-`method` selects RK45 (unchanged default), DOP853, or LSODA. Phase 1 retains
+`method` selects RK45 (default), DOP853, or LSODA. The experiment runner uses
 rtol=1e-8/atol=1e-10; the legacy solver entry point retains 1e-6/1e-8.
 `max_step` and `first_step` retain their meanings. The RHS arithmetic is unchanged.
 `solver_diagnostics.csv` records nfev, njev, nlu, accepted steps, saved points,
@@ -156,12 +153,6 @@ was developed. See SciPy's [solve_ivp](https://docs.scipy.org/doc/scipy/referenc
 [LSODA](https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.LSODA.html)
 API documentation for integration and interpolation semantics.
 
-Regression status at this stage: 126 tests passed, including the original 87;
-archived RK45 with dense risk is bitwise identical on tested trajectories.
-An LSODA diagnostic serialization issue (NumPy integer counters) was fixed by
-normalizing counters to Python integers; it did not affect numerical results.
-
-
 ## Memory: measured motivation and optional streaming
 
 The original storage pilot at d=512, rs=128, 501 outputs reached 642 MiB RSS,
@@ -186,7 +177,7 @@ equal within measurement variation. Streaming is primarily a memory option.
 DOP853 retains more stage/interpolation workspace even when streaming.
 
 The covariance was already a vector. A new compact teacher API preserves its
-normalization exactly and removes the dense teacher from the Phase 1 runner.
+normalization exactly and removes the dense teacher from the experiment runner.
 A separate dense-teacher/guarded-risk benchmark isolates this choice: at
 d=2048 it saves about 32 MiB in both width regimes. At smaller dimensions the
 memory benefit is modest and timing is noisy; no separate teacher speedup is
@@ -252,7 +243,7 @@ the guarded and residual implementations avoid that cancellation.
 |---|---|---|
 | Guarded trace risk | Default | Large d with rs<d and risk away from cancellation; observed gains in both required regimes |
 | Residual blocks | Automatic fallback or explicit option | Near interpolation; forcing blocks avoids the wasted trace attempt; still O(d^2 rs) |
-| Compact teacher | Default in Phase 1 runner | O(d) storage; legacy dense model API preserved; largest benefit at large d |
+| Compact teacher | Default in experiment runner | O(d) storage; legacy dense model API preserved; largest benefit at large d |
 | Streaming sampled outputs | Optional | Large saved grids and/or weight matrices; modest speed gains, substantial memory savings; keep retained fallback |
 | DOP853 | Optional | Often faster at fixed small width, sometimes worse at large proportional width and at matched accuracy; benchmark both |
 | LSODA | Small systems only | Helpful for fast-bias stiffness; dense Jacobian prevents a large-state recommendation |
@@ -294,7 +285,7 @@ extending the horizon. Avoid LSODA/BDF/Radau with an unstructured dense Jacobian
 at this size one Jacobian would require roughly 2 PiB, before factorization.
 No large-state implicit benchmark was attempted.
 
-## Reproduction, exact changes, verification and limits
+## Reproduction and limitations
 
 Environment: macOS 26.6.2 arm64, Python 3.13.15, NumPy 2.5.5, SciPy 1.18.1,
 Apple Accelerate BLAS. [Environment metadata](../results/performance/numerics/environment.json)
@@ -312,7 +303,7 @@ make demo
 make experiment CONFIG=configs/numerical_comparison.json WORKERS=1
 make benchmark-numerics BENCHMARK_DIR=results/performance/reproduction DIMENSIONS="256 512 1024 2048"
 make report-numerics BENCHMARK_DIR=results/performance/reproduction
-# Regenerate figures/tables from the committed measurements without rerunning ODEs:
+# Regenerate figures/tables from saved measurements without rerunning ODEs:
 make report-numerics BENCHMARK_DIR=results/performance/numerics
 ```
 
@@ -324,43 +315,14 @@ dependency changes. Full-size cases were attempted only after bounded pilots.
 Pipeline memory can exceed 2 GiB across workers; run individual groups for a
 smaller budget. The report script reads saved data and never reruns simulations.
 
-Changes are confined to:
-
-- `src/risk.py`: trace identity, roundoff guard, residual blocks and dense fallback.
-- `src/dgps.py`: vector spectrum helper; existing dense API and normalization preserved.
-- `src/methods_optimized.py`: method selection, diagnostics and optional streaming;
-  the complete `low_rank_field` source is identical to Phase 1.
-- `src/experiment_config.py` and `src/experiments.py`: validated options, compact
-  teacher use, per-trajectory diagnostics CSV. Existing return types stay default.
-- Two new test files (57 new tests), benchmark/reference/report scripts, a numerical
-  comparison JSON, Make targets, documentation and measured artifacts.
-
-The original 87 tests remain unchanged. The final 144-test suite passes, including
-seed/parallel reproducibility, legacy workflows, rank floors, normalization,
-new options/replay/grouping, solver comparisons, cancellation/Decimal checks,
+Automated checks cover seed/parallel reproducibility, rank floors,
+normalization, solver comparisons, cancellation against a Decimal reference,
 streaming on sparse/dense/clustered grids, step counts and failure handling.
-No tolerances in the original tests or numerical defaults were weakened.
 
-
-CLI and artifact verification also completed:
-
-| Check | Result |
-|---|---|
-| `make demo` | Complete: 9 trajectories, 549 raw rows, 9 diagnostic rows, four PNG/PDF files |
-| `make demo-project3` | Complete: 21 finite risk outputs; final risk 0.214622 |
-| Numerical comparison JSON via `make experiment ... WORKERS=1` | Complete: four conditions, 164 raw rows, four diagnostic rows and four figures |
-| `make report-numerics` on committed results | Rebuilt all tables and six PNG/PDF benchmark figures without ODE runs; PNGs visually inspected |
-| Benchmark artifact audit | 426 records; all eight dimension/width pairs; all RK45 work-count comparisons equal; both CLI bundles complete |
-| Benchmark Make commands | Expanded with `make -n`; every underlying group was executed during the staged study, rather than rerunning the entire suite as one Make invocation |
-| Source preservation | Low-rank RHS source identical; original dense risk file and all original test files unchanged |
-
-
-Limits: these are short-horizon, single-seed timing studies (replicates measure
+These are short-horizon, single-seed timing studies (replicates measure
 runtime variability). They do not establish performance over all spectra,
 initializations or long-time convergence. Local ODE tolerances are not global
 observable-error guarantees. The guard is a conservative heuristic; use the
 blocked/dense options and convergence checks for delicate near-floor studies.
-The current maximum-time and full raw-result collection behavior remains;
-no resume, disk-backed risk stream, GPU backend, GUI, noncommuting model, online
-SGD or automatic scaling-law verification was added. The existing UI branch
-and original Project 3 repository were not modified.
+These benchmarks measure the GF implementation; SGD experiments are described
+separately in [Experiment C](EXPERIMENT_C.md).

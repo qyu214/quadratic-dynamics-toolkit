@@ -10,14 +10,5 @@
   "maximum_bias_tightening_difference": 6.926103095494796e-07,
   "minimum_gap_to_floor": 0.0007666316269155093,
   "identical_solver_work": true,
-  "memory_scope": "fresh process peak RSS including imports; simulation peak sampled before summaries/figures",
-  "ui": {
-    "execution_count": 2,
-    "runs": [
-      "results/final_project_validation/ui-runs/final_project_validation-20261118T021442.752371Z",
-      "results/final_project_validation/ui-runs/final_project_validation-20261118T021446.714974Z"
-    ],
-    "matched_backend": true,
-    "numerical_and_plot_edits_did_not_simulate": true
-  }
+  "memory_scope": "fresh process peak RSS including imports; simulation peak sampled before summaries/figures"
 }

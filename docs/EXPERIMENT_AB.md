@@ -36,17 +36,10 @@ replicate 0 was rerun and agreed exactly in the saved population risks
 (maximum absolute difference 0). The replay check and SHA-256 digest are in
 `results/final_gradient_flow_pilot/historical_replay_check.json`.
 
-The older `STATS607_d256_width_exploratory.zip` and `results/width256` have
-widths 32, 64 and 128, teacher rank r=d=256, and only five seeds. They remain
-useful historical results, but they are not the requested r=128 comparison.
-No equivalent completed width-8/16/32/64 study was found in the inspected
-historical material.
-
 A pilot ran replicate 3 of all six unique conditions. Each full-horizon solve
 took about 0.12--0.45 seconds, so 32 seeds were practical. The remaining 177
 trajectories took 44.88 seconds through saving raw results, before summaries
-and plots, on the recorded Mac environment. In total, this update computed 183 new trajectories (six in
-the pilot and 177 in the main run) and reused nine historical trajectories.
+and plots, on the recorded Mac environment.
 All 192 succeeded; `failures.json` is empty. The runner records failures and
 refuses to produce a complete-case scientific summary if any occur.
 

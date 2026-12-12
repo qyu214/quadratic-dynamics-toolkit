@@ -14,7 +14,7 @@ The original `make all` took **47.615 s**, including simulation, analysis, and p
 
 The risk/gradient function took about **86.6%** of the simulation time. It repeatedly formed dense `d × d` matrices, so this was the first part I optimized. More baseline measurements are in [BASELINE.md](BASELINE.md).
 
-## 2. Low-rank computation (Algorithmic Improvements)
+## 2. Low-rank computation
 
 The original gradient calculation used:
 
@@ -51,7 +51,7 @@ The leading matrix work per RHS evaluation changes from $O(d^2r_s)$ to $O(dr_s^2
 
 These are medians of five runs. In the profiler, the main calculation took 1.944 s in the original risk/gradient function and 0.434 s in `low_rank_field`; both solvers made 9,398 RHS evaluations. Maximum resident memory in a separate `d=256` comparison decreased from **133.0 to 128.9 MiB** (about 3.1%). The low-rank code is more specialized to diagonal $\Sigma$ and $B$, and its algebra is less immediately readable than the direct matrix expression.
 
-## 3. Parallel simulation (Parallelization)
+## 3. Parallel simulation
 
 Even with the faster RHS, Project 2 ran its trajectories sequentially. The original simulation used nested loops over width, replicate, and covariance exponent (abbreviated):
 
@@ -113,7 +113,7 @@ Overall, the full workflow took about **70% less time** with both optimizations.
 
 ## 5. Correctness and numerical checks
 
-The test suite passed **25 tests**. Baseline and optimized stability checks each passed **11/11** cases, with no captured warnings, solver failures, or flagged risk diagnostics.
+Baseline and optimized stability checks each passed **11/11** cases, with no captured warnings, solver failures, or flagged risk diagnostics.
 
 In the full-study comparison, population risks agreed closely (maximum difference `3.536e-10`). Six `bias_mismatch` values in the `d=256` experiment exceeded the initial comparison tolerance, with a maximum difference of `1.360e-5` at `r_s=128`, replicate 0. Using tighter RK45 tolerances (`rtol=1e-8`, `atol=1e-10`) reduced the maximum difference between the two implementations to `4.263e-13`. This is consistent with sensitivity to the numerical integration tolerances. V1 and V2 produced identical saved outputs in the full-study comparison.
 

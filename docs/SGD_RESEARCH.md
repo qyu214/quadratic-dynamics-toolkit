@@ -1,16 +1,10 @@
-# Experimental mini-batch SGD: research report
+# Mini-batch SGD: gradient-flow comparisons and stability
 
-This report records the initial d=16–64 validation. The subsequent
-[fixed-sum spectral study](SGD_SPECTRAL_STUDY.md) extends the numerical evidence
-to d=128, 32 replicates, separate time/sample budgets and stability transitions.
-The original results below are retained as measured.
-
-This extension implements reproducible fresh-mini-batch SGD for the repository's
-existing Gaussian quadratic teacher/student model. It is isolated on
-`feature/experimental-minibatch-sgd`, based directly on PR #5 commit `0cbb423`,
-in a separate Git worktree. The validated GF branch, original Project 3 code,
-GF equations, normalization, defaults, solver implementation and Streamlit app
-were not changed. No merge was performed.
+This study compares fresh-mini-batch SGD with matched-initialization gradient
+flow in the Gaussian quadratic teacher/student model at d=16–64. The
+[fixed-sum spectral study](SGD_SPECTRAL_STUDY.md) covers d=128, 32 replicates,
+separate time/sample budgets and stability transitions. The main final-project
+learning-rate experiment is described in [Experiment C](EXPERIMENT_C.md).
 
 The main finding is that small-step SGD tracks matched-initialization GF in the
 tested d=16–64 cases. Smaller rates and larger batches reduce the measured
@@ -43,15 +37,13 @@ second scaling factor. The current default delta=0.05 is preserved.
 | [src/sgd_experiments.py](../src/sgd_experiments.py) | Separate JSON/Python/CLI comparison runner, matched initialization, original GF call, reproducible bundles, reused summaries/plots |
 | [scripts/validate_sgd.py](../scripts/validate_sgd.py) | Controlled small numerical studies, reference cross-check, statistics and figures |
 | [configs/sgd_demo.json](../configs/sgd_demo.json) | Minimal three-rate demonstration |
-| [tests/test_sgd.py](../tests/test_sgd.py) | 22 mathematical, stochastic-process, validation and stability cases |
-| [tests/test_sgd_experiments.py](../tests/test_sgd_experiments.py) | 13 integration, pairing, replay, grouping and failure-artifact cases |
+| [tests/test_sgd.py](../tests/test_sgd.py) | Mathematical, stochastic-process, validation and stability checks |
+| [tests/test_sgd_experiments.py](../tests/test_sgd_experiments.py) | Integration, pairing, replay, grouping and failure-artifact checks |
 
-The existing model, initialization, optimized GF RHS/solver, exact risk with its
-cancellation fallback, rank floor, summaries and figure builder are imported
-without edits. The changes to existing files are limited to README instructions,
-new Make targets, and ignoring timestamped SGD output directories. No dependency
-was added. The SGD loop costs O(batch_size*d*rs) arithmetic per update and keeps
-current weights/batches plus saved scalar observations, not an entire weight path.
+The runner shares the model, initialization, GF solver, exact risk with its
+cancellation fallback, rank floor and plotting functions. The SGD loop costs
+O(batch_size*d*rs) arithmetic per update and keeps current weights/batches plus
+saved scalar observations, not an entire weight path.
 
 ## Protocol and reproducibility
 
@@ -196,9 +188,9 @@ silently removed, or pooled into the successful small-rate comparisons.
 
 ![Stability stress results](../results/sgd_validation/stability_failures.png)
 
-## Demo and exact verification scope
+## Demo and reproduction
 
-From a checkout of the experimental branch with the existing dependencies:
+After installing `requirements.txt`:
 
 ```bash
 make demo-sgd
@@ -210,8 +202,8 @@ Use a fresh validation directory. `make demo-sgd` uses d=16,r=12,rs=4,T=2,
 three initializations, batch=128 and three rates. On this macOS arm64/Python 3.13
 environment its simulation took about 0.60 s and its saved experiment, including
 figures, about 0.90 s (excluding Python startup). The complete research validation
-took about 13.23 s. Timing elsewhere will differ. The preexisting pinned
-`requirements-demo.txt` remains available; no package upgrade was required.
+took about 13.23 s. Timing elsewhere will differ. The saved environment metadata
+records the dependency versions used for these measurements.
 
 ![Small matched-initialization demo](../results/sgd_validation/demo/figures/learning_curves_linear.png)
 
@@ -220,42 +212,25 @@ and SGD 0.395749, 0.396241, 0.395860 for decreasing h. The curves overlap closel
 but endpoint error is not monotonic across these three random trajectories.
 None of these T=2 means has reached the representational floor.
 
-Checks actually completed:
-
-- Starting PR #5 suite: **228 passed in 33.27 s**.
-- New numerical/integration suite: **35 passed in 1.46 s**.
-- Complete existing plus new suite: **263 passed in 34.57 s**, including the
-  unchanged Streamlit and GF regression tests. No tests or tolerances were removed
-  or weakened. After a plot-line style adjustment, all 13 runner integration
-  tests passed again in 1.71 s; later tick-label changes only regenerated figures.
-- `make demo-sgd`, JSON preview and `make validate-sgd` completed. The final
-  validation runs save clean numerical source commit `fc1944c`. All six standard
-  bundles exactly replayed the pilot's raw trajectory files after plot-only edits.
-- Risk agreement with the original dense implementation, exact initialization
-  pairing with the original GF runner, seed/frequency reproducibility, full and
-  deficient teacher ranks, near-zero risk, invalid configurations, failed-run
-  metadata, output replay and overwrite refusal are covered by tests.
-- Generated plots were visually inspected. Source diffs confirm that existing GF
-  backend and UI files are unchanged relative to PR #5.
+All six standard bundles replayed their raw trajectories exactly in the recorded
+environment. Their metadata identifies numerical source revision `fc1944c`.
+Tests cover dense-risk agreement, matched initialization, seed/frequency
+reproducibility, full and deficient teacher ranks, near-zero risk, invalid
+configurations, failed-run metadata, output replay and overwrite refusal.
 
 ## Limitations and next research steps
 
 This is fresh-data SGD on an infinite Gaussian population, not training on a
 fixed finite dataset. It supports a constant rate, Gaussian observation noise
-and the existing commuting model only. No SGD UI, schedules, momentum,
-checkpoint/resume or HPC backend is included. Failed comparisons keep their
+and the existing commuting model only. Schedules, momentum and checkpoint/resume
+are not implemented. Failed comparisons keep their
 configuration and failure metadata; partial weight trajectories are not saved.
 
 The stochastic tests cover modest dimensions, short times, one spectral setting
 and a limited collection of seeds. The gradient checks include full-rank teachers;
-the d=16–64 trajectory studies primarily use r<d. There is no conclusion about
-d>64, long-time behavior, reaching the global risk floor, or reproducing the
-paper's large-scale results. Default h=0.001 is a small research starting point,
-not a proven universally stable choice.
-
-Further work should vary delta and initialization scale, extend finite-time
-convergence checks to several spectra and ranks, and estimate pathwise uncertainty
-with more independent seeds. Comparisons at equal sample budgets would answer a
-different efficiency question than the fixed-GF-time studies here. Retain the
-validated GF baseline for such work, and inspect both risk and bias rather than
-treating finite output or visually overlapping risk curves as sufficient evidence.
+the d=16–64 trajectory studies primarily use r<d. These studies do not establish
+long-time behavior or a universally stable rate. The default h=0.001 is a starting
+point for small-step comparisons. Experiments at equal sample budgets answer a
+different question from the fixed-GF-time comparisons here; see
+[Experiment C](EXPERIMENT_C.md) for that analysis. Varying delta and initialization
+scale would help assess how far these findings extend.

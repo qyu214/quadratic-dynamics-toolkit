@@ -1,4 +1,0 @@
-OPENBLAS_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 /Users/qyyu/Downloads/stats607-submit.tdOCby/validation-venv/bin/python -m scripts.submission_demo
-Submission demo PASSED: 3 conditions, 9 trajectories, 1449 saved timepoint rows per run.
-Saved-config replay matches exactly; independent rank-floor checks passed.
-Completed in 5.78 seconds. Evidence: /private/tmp/stats607-extracted-x77blu2e/quadratic-dynamics-toolkit/results/experiments/submission_demo-20261212T025928.427462Z/acceptance.json

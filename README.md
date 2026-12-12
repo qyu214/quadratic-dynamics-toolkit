@@ -108,11 +108,12 @@ For a configurable gradient-flow example:
 make experiment CONFIG=configs/phase1_beta_sweep.json WORKERS=1
 ```
 
-Report-build instructions are in the
-[workflow guide](docs/WORKFLOW_REFERENCE.md). See the
-[validation record](docs/FINAL_VALIDATION.md) and
-[submission checklist](docs/FINAL_SUBMISSION.md) for verified results and delivery details.
-The source ZIP is a local snapshot without `.git`.
+To rebuild the report:
+
+```bash
+python -m pip install -r requirements-report.txt
+make report
+```
 
 **AI assistance.** I used ChatGPT to support code development, computational
 experiments, and report writing.

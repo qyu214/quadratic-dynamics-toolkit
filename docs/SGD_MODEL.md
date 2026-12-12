@@ -1,9 +1,8 @@
-# Experimental mini-batch SGD: mathematical conventions
+# Mini-batch SGD: mathematical conventions
 
-This optional extension starts from PR #5 (`0cbb423`). It imports the validated
-Gaussian model, normalization, initialization, population-risk evaluator and GF
-solver. It does not alter them. The experimental entry point is
-`python -m src.sgd_experiments`; the existing GF CLI and Streamlit UI remain GF.
+SGD uses the same Gaussian model, normalization, initialization and
+population-risk evaluator as gradient flow. The comparison runner is
+`python -m src.sgd_experiments`.
 
 ## Sample loss and its expectation
 
@@ -136,7 +135,6 @@ also supports a fixed-sample-budget protocol: endpoints then have different
 times `t=h*N/batch`, and GF is a drift guide rather than a sample-cost competitor.
 
 Only current weights, batches and scalar trajectories are retained; the final
-weights are available from the Python solver return value. No checkpoint/resume,
-finite training dataset, epochs, momentum, learning-rate schedule, parallel/HPC
-executor or SGD UI is implemented. The experimental runner is separate so the
-validated GF output schema and UI cannot accidentally interpret SGD as GF.
+weights are available from the Python solver return value. The solver uses
+fresh Gaussian batches and a constant rate. It does not implement a finite
+training dataset, momentum, a learning-rate schedule or checkpoint/resume.

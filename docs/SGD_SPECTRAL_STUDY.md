@@ -1,11 +1,9 @@
 # Paired GF and SGD under a fixed spectral sum
 
-This study extends experimental draft PR #6 on
-`feature/experimental-minibatch-sgd`, based on PR #5. The existing GF solver,
-SGD updates, initialization, normalization, exact population risk and numerical
-defaults are preserved. No branch is merged and the Streamlit interface remains
-GF only. The earlier [SGD report](SGD_RESEARCH.md) retains the initial gradient,
-noise and convergence checks; this report adds the constrained spectral study.
+This study compares matched-initialization GF and SGD across input spectra,
+using both fixed-time and fixed-sample-budget protocols. Mathematical
+conventions are in [SGD_MODEL.md](SGD_MODEL.md); gradient, noise and convergence
+checks are in [SGD_RESEARCH.md](SGD_RESEARCH.md).
 
 All 5,184 main SGD runs were finite and below the operational growth threshold
 at the saved observations.
@@ -358,24 +356,14 @@ or asymptotic complexity measurements.
 The new preset and `scripts/sgd_spectral_study.py` implement the two protocols,
 pilot cost gate, independent floor checks, matched GF references, failure-aware
 summaries and stability study. `scripts/plot_sgd_spectral.py` renders only saved
-tables. `make validate-sgd-spectral` runs the full design; the original demo,
-SGD JSON CLI and all GF/UI workflows remain available.
+tables. `make validate-sgd-spectral` runs the full design.
 
-The sole change to the SGD solver is an optional scalar observation callback,
-which preserves finite prefixes before a later failure. It receives no weights
-or RNG. Bitwise tests verify unchanged updates/results when enabled. The
-underlying SGD equations, data generation, seeds, risk evaluator, and all GF
-backend files are otherwise unchanged. No dependencies are added.
+An optional scalar observation callback preserves finite prefixes before a
+later failure. It receives no weights or RNG. Bitwise tests verify that enabling
+the callback leaves updates and results unchanged.
 
-Verification actually completed:
+Numerical checks:
 
-- Starting experimental suite: **263 passed in 34.11 s**.
-- New study suite: **20 passed in 6.54 s**, followed by added assertions for
-  per-replicate RMSE and failure-aware RMSE summaries in the same tests.
-- Final full suite: **283 passed in 50.34 s**, including existing GF, SGD and
-  Streamlit integration tests; no removed tests or relaxed tolerances.
-  Two backend integration tests passed again in 1.58 s after standardizing CSV
-  line endings; the committed CSV's parsed field strings were unchanged.
 - The full preset completed 5,184 main SGD, 288 matched production GF and 10,368
   stress trajectories, plus the pilot and 18 tight reference solves.
 - Tests cover exact constraints/budgets, pairing, teacher rank/floors, grouping,
@@ -384,19 +372,15 @@ Verification actually completed:
   failure-aware RMSE, pilot gating and overwrite refusal.
 - Plot tests fail if a solver is invoked; figures regenerate from saved data.
   Linear/log-log curves, endpoint/error plots, stress figures and PDFs are saved;
-  representative generated figures were visually inspected. After a tick-label
-  readability adjustment, the focused plot integration test passed again in
-  4.31 s; this change only regenerated figures from saved results.
+  representative generated figures were visually inspected.
 - Eighteen representative main trajectories (all d/beta pairs and both
   protocols at h=0.002, batch=128, replicate zero) replayed **bitwise exactly**
   in risk, bias and times. All 32 trials in the mixed-outcome stress condition
   above replayed their failure steps and all 384 checkpoint/threshold labels.
   See [verification.json](../results/sgd_spectral_study/verification.json).
 
-Numerical simulations record clean source commit `f2393de`; the subsequent
-saved-data analysis and additional fidelity figures record `037d873`. Both are
-on the experimental branch. PR #5 and main remain untouched. The earlier
-unbiased-gradient, noise, near-zero-risk and replay tests remain in the suite.
+Simulation metadata records source revision `f2393de`; the saved-data analysis
+and fidelity figures record `037d873`.
 
 ## Saved evidence and reproduction
 
@@ -409,7 +393,7 @@ retained. Stress trace examples are explicitly selected for illustration
 (replicate zero and the first example of a new category/checkpoint); probability
 estimates use **every** stress run, not those selected traces.
 
-From the experimental branch, using the existing environment:
+After installing `requirements.txt`:
 
 ```bash
 make validate-sgd-spectral SGD_SPECTRAL_DIR=results/spectral-recheck
@@ -442,4 +426,4 @@ Next studies should keep time and sample budget explicit, repeat promising
 settings with new seeds, vary delta/rank/initialization and study longer horizons
 after fresh runtime pilots. Noise remains supported and tested by the existing
 backend; this grid isolates the noiseless comparison and does not estimate a
-noise-dependent boundary. No new HPC backend or SGD UI is included.
+noise-dependent boundary.

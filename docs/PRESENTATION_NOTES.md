@@ -1,9 +1,7 @@
 # Five-minute presentation and two-minute Q&A
 
-These are speaking notes, not evidence that a presentation was delivered.
-The previous version is preserved in the pre-finalization source archive.
-Use the supplied report figure and saved results; a new slide deck is unnecessary.
-Run `make submission-demo` beforehand and keep its acceptance file and figure open.
+Speaking notes using the report figures and saved experimental results.
+Run `make submission-demo` beforehand and keep its figure open.
 
 ## 0:00–0:45: Motivation
 
@@ -29,9 +27,9 @@ Show `results/final_gradient_flow/figures/report_gradient_flow.png`.
 
 In the anisotropy comparison, dimension, teacher rank and student width are
 fixed. Keeping alpha plus beta equal to 0.7 gives a common approximation floor,
-but the finite-time gaps differ. There are 32 paired initializations. Pairing
-raw weights does not make the whitened initial states equal, so this is not an
-isolation of one unique convergence mechanism.
+but the finite-time gaps differ. Across 32 paired initializations, mean risk at
+T=80 increases from 0.096577 for beta=0.1 to 0.118279 for beta=0.6, above the
+common floor of 0.095632.
 
 The width comparison separates the rank-constrained approximation floor from
 the finite-time error above it. The initialization has the same expected
@@ -46,8 +44,7 @@ streams per rate. The lowest mean risk occurs at h=0.055, close to h=0.05.
 Risk rises sharply at larger rates, and all 32 paths at h=0.1 become nonfinite.
 The comparison retains every failed path. Independent validation uses fresh
 seeds to assess the selected rate and the surrounding low-risk region. It
-does not resolve the small difference between 0.05 and 0.055. This is a finite
-candidate comparison, not a theoretical global optimum.
+does not resolve the small difference between 0.05 and 0.055.
 
 ## 3:15–4:15: Computational result
 
