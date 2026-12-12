@@ -6,10 +6,13 @@ When teacher/covariance commute and the teacher matrix is PSD,
   inf_{rank(W)<=r_s, b} R(W,b) = sum_{i>r_s} eig_i(S*)^2.
 The floor is an *oracle representational lower bound*, not a claim GF finds it.
 """
+import json
 from pathlib import Path
 import numpy as np
 import pandas as pd
 from scipy.stats import t as student_t
+
+from .dgps import resolve_teacher_rank
 
 
 def rank_risk_floor(d: int, beta: float, alpha: float,
@@ -19,9 +22,7 @@ def rank_risk_floor(d: int, beta: float, alpha: float,
         raise ValueError("d and student width must be positive")
     if alpha < 0 or beta < 0:
         raise ValueError("Spectral exponents must be nonnegative")
-    r = d if teacher_rank is None else int(teacher_rank)
-    if r <= 0 or r > d:
-        raise ValueError("teacher_rank must be in [1,d]")
+    r = resolve_teacher_rank(d, teacher_rank)
     ii = np.arange(1, d + 1, dtype=float)
     vals = np.zeros(d)
     vals[:r] = ii[:r] ** (-alpha-beta)
@@ -39,22 +40,36 @@ def _add_mc_intervals(summary: pd.DataFrame) -> pd.DataFrame:
     return summary
 
 
+def read_trajectories(raw_path):
+    """Older CSVs stored the teacher rank only in the adjacent run metadata."""
+    df = pd.read_csv(raw_path, converters={'study_id': str})
+    if 'teacher_rank' not in df:
+        metadata = Path(raw_path).with_name('run_metadata.json')
+        cfg = json.loads(metadata.read_text())['config'] if metadata.is_file() else {}
+        if 'dimension' in cfg and not df.dimension.eq(cfg['dimension']).all():
+            raise ValueError("Dimension disagrees with run_metadata.json")
+        if 'study_id' in cfg and 'study_id' in df and not df.study_id.eq(str(cfg['study_id'])).all():
+            raise ValueError("Study disagrees with run_metadata.json")
+        rank = cfg.get('teacher_rank')
+        df['teacher_rank'] = df.dimension if rank is None else rank
+    if df.teacher_rank.isna().any():
+        raise ValueError("Missing teacher_rank in trajectory data")
+    return df
+
+
 def summarize_trajectories(raw_path, output_path):
     """Summarize each (scenario,time) from raw runs, retaining MC uncertainty."""
-    df = pd.read_csv(raw_path)
-    gcols = ['dimension', 'alpha', 'beta', 'student_width', 'time']
+    df = read_trajectories(raw_path)
+    gcols = ['dimension', 'alpha', 'beta', 'student_width', 'teacher_rank', 'time']
     summary = df.groupby(gcols, as_index=False).agg(
         mean_risk=('population_risk', 'mean'),
         sd_risk=('population_risk', 'std'),
         n=('population_risk', 'size'),
         mean_abs_bias=('bias_mismatch', lambda s: float(np.mean(np.abs(s)))))
     summary['mcse_risk'] = summary['sd_risk'] / np.sqrt(summary['n'])
-    # The input grid uses teacher_rank=d. If this changes, document and
-    # pass the appropriate teacher rank in future experiment variants.
     summary['rank_floor'] = [
-        rank_risk_floor(int(d), float(beta), float(alpha), int(rs))
-        for d, alpha, beta, rs in zip(summary.dimension, summary.alpha,
-                                     summary.beta, summary.student_width)
+        rank_risk_floor(row.dimension, row.beta, row.alpha, row.student_width, row.teacher_rank)
+        for row in summary.itertuples()
     ]
     summary['mean_gap_to_floor'] = summary['mean_risk'] - summary['rank_floor']
     summary = _add_mc_intervals(summary)
@@ -69,18 +84,18 @@ def summarize_endpoints(raw_path, output_path, *, target_time: float = 10.0):
     Uses *linear interpolation in time within each run* to define R(10).
     Final_time is the maximal simulated time; no assumption of convergence.
     """
-    raw = pd.read_csv(raw_path)
-    keys = ['dimension', 'alpha', 'beta', 'student_width']
+    raw = read_trajectories(raw_path)
+    keys = ['dimension', 'alpha', 'beta', 'student_width', 'teacher_rank']
     one_run = []
-    for (d, alpha, beta, rs, rep), group in raw.groupby(keys + ['replicate'], sort=True):
+    for (d, alpha, beta, rs, rank, rep), group in raw.groupby(keys + ['replicate'], sort=True):
         group = group.sort_values('time')
         times = group.time.to_numpy()
         risks = group.population_risk.to_numpy()
         if not (times[0] <= target_time <= times[-1]):
             raise ValueError(f'target_time={target_time} outside grid [{times[0]}, {times[-1]}]')
-        floor = rank_risk_floor(int(d), float(beta), float(alpha), int(rs))
+        floor = rank_risk_floor(int(d), float(beta), float(alpha), int(rs), rank)
         one_run.append({'dimension': int(d), 'alpha': float(alpha),
-                        'beta': float(beta), 'student_width': int(rs),
+                        'beta': float(beta), 'student_width': int(rs), 'teacher_rank': int(rank),
                         'replicate': int(rep), 'final_time': float(times[-1]),
                         'risk_at_t10': float(np.interp(target_time, times, risks)),
                         'final_risk': float(risks[-1]),

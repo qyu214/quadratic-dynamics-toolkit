@@ -1,6 +1,14 @@
+import json
+import sys
+
 import numpy as np
 import pandas as pd
-from src.metrics import rank_risk_floor, summarize_endpoints
+import pytest
+
+from scripts import run_optimized_study
+from src.metrics import rank_risk_floor, summarize_endpoints, summarize_trajectories
+from src.simulation import simulate
+from src.width_pilot_figures import summarize_width_trial
 
 
 def test_rank_floor_is_same_beta_when_alpha_plus_beta_fixed():
@@ -32,3 +40,43 @@ def test_endpoints_use_last_time_and_interpolate(tmp_path):
     assert np.isclose(out.iloc[0].mean_risk_at_t10, 0.41)
     assert np.isclose(out.iloc[0].mean_final_risk, 0.21)
     assert dest.exists()
+
+
+def test_truncated_teacher_in_dense_optimized_and_older_csvs(tmp_path, monkeypatch):
+    cfg = dict(study_id="rank_test", dimension=8, teacher_rank=2, student_widths=[2],
+               covariance_exponents=[.35], teacher_exponent=.35, n_replicates=2,
+               master_seed=17, time_max=10., n_time_points=4)
+    config, source = tmp_path / "config.json", tmp_path / "trajectories.csv"
+    config.write_text(json.dumps(cfg))
+    monkeypatch.setattr(sys, "argv", ["run_optimized_study", "--config", str(config),
+                                    "--output", str(source)])
+    run_optimized_study.main()
+    optimized = pd.read_csv(source)
+    dense = simulate(cfg)
+    for frame in (optimized, dense):
+        assert frame.teacher_rank.eq(2).all()
+        _, curve, checkpoints = summarize_width_trial(frame, checkpoints=(10.,))
+        assert curve.rank_floor.eq(0.).all() and checkpoints.rank_floor.eq(0.).all()
+
+    # Old exports had only the run metadata alongside the CSV.
+    dense.drop(columns="teacher_rank").to_csv(source, index=False)
+    old = summarize_endpoints(source, tmp_path / "old.csv")
+    assert old.rank_floor.iloc[0] == 0
+    assert old.mean_final_gap.iloc[0] == old.mean_final_risk.iloc[0]
+
+    # Explicit ranks take precedence over metadata and stay separate.
+    full = simulate({**cfg, "teacher_rank": None})
+    pd.concat([dense, full]).to_csv(source, index=False)
+    curves = summarize_trajectories(source, tmp_path / "summary.csv")
+    end = summarize_endpoints(source, tmp_path / "end.csv")
+    for table in (curves, end):
+        assert table.n.eq(2).all()
+        assert table[table.teacher_rank == 2].rank_floor.eq(0.).all()
+        assert table[table.teacher_rank == 8].rank_floor.gt(0.).all()
+        assert set(table.teacher_rank) == {2, 8}
+
+
+@pytest.mark.parametrize("rank", [0, -1, 2.5, True, 9])
+def test_invalid_teacher_rank_is_not_silently_rounded(rank):
+    with pytest.raises(ValueError, match="teacher_rank"):
+        rank_risk_floor(8, .35, .35, 2, rank)

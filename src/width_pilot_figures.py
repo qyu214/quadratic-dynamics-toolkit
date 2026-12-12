@@ -15,7 +15,7 @@ import numpy as np
 import pandas as pd
 from scipy.stats import t as student_t
 
-from .metrics import rank_risk_floor
+from .metrics import rank_risk_floor, read_trajectories
 
 
 def summarize_width_trial(raw: pd.DataFrame, checkpoints=(80.0, 160.0)):
@@ -31,8 +31,14 @@ def summarize_width_trial(raw: pd.DataFrame, checkpoints=(80.0, 160.0)):
         raise ValueError('This figure assumes one dimension and one beta')
     d = int(unique_dims[0]); beta = float(unique_betas[0])
     raw = raw.copy()
-    raw['rank_floor'] = [rank_risk_floor(int(di), float(bi), float(a), int(rs))
-                         for di, bi, a, rs in zip(raw.dimension, raw.beta, raw.alpha, raw.student_width)]
+    if 'teacher_rank' not in raw:
+        raw['teacher_rank'] = d
+    if raw.teacher_rank.nunique(dropna=False) != 1 or raw.alpha.nunique() != 1:
+        raise ValueError('Width comparisons require one teacher rank and exponent')
+    rank, alpha = raw.teacher_rank.iloc[0], raw.alpha.iloc[0]
+    floors = {rs: rank_risk_floor(d, beta, alpha, int(rs), rank)
+              for rs in raw.student_width.unique()}
+    raw['rank_floor'] = raw.student_width.map(floors)
     raw['gap'] = raw.population_risk - raw.rank_floor
     if (raw['gap'] < -1e-7).any():
         raise ValueError('Risk below representational rank floor: check normalization')
@@ -156,7 +162,7 @@ def main():
     p.add_argument('--raw',default='results/width256/raw/trajectories.csv')
     p.add_argument('--out',default='results/width256')
     args=p.parse_args()
-    raw, curve, ends=summarize_width_trial(pd.read_csv(args.raw))
+    raw, curve, ends=summarize_width_trial(read_trajectories(args.raw))
     out=Path(args.out); out.mkdir(parents=True,exist_ok=True)
     curve.to_csv(out/'summary.csv',index=False)
     ends.to_csv(out/'checkpoints.csv',index=False)

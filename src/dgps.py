@@ -5,6 +5,16 @@ Public-paper mathematical model. Full (not diagonal) student initializations.
 import numpy as np
 
 
+def resolve_teacher_rank(d, teacher_rank):
+    """A missing rank denotes a full-rank teacher."""
+    rank = d if teacher_rank is None else teacher_rank
+    if (isinstance(rank, (bool, np.bool_))
+            or not isinstance(rank, (int, float, np.integer, np.floating))
+            or not 1 <= rank <= d or int(rank) != rank):
+        raise ValueError("teacher_rank must be an integer in [1,d]")
+    return int(rank)
+
+
 def make_diagonal_model(d: int, beta: float, teacher_exponent: float, teacher_rank=None):
     """Sigma = diag(i**-beta), T=diag(i**-alpha, i<=r), B=T/||T Sigma||_F.
 
@@ -19,9 +29,7 @@ def make_diagonal_spectrum(d: int, beta: float, teacher_exponent: float, teacher
     """The same normalized model as make_diagonal_model, in O(d) storage."""
     if d < 1 or beta < 0 or teacher_exponent < 0:
         raise ValueError('d must be positive and exponents nonnegative')
-    r = d if teacher_rank is None else int(teacher_rank)
-    if not 1 <= r <= d:
-        raise ValueError('teacher_rank must be between 1 and d')
+    r = resolve_teacher_rank(d, teacher_rank)
     i = np.arange(1, d + 1, dtype=float)
     lam = i ** (-float(beta))
     signal = np.zeros(d)

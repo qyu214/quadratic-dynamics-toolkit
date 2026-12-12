@@ -11,6 +11,7 @@ import pandas as pd
 import scipy
 
 from scripts.benchmark_parallel import run_study
+from src.dgps import resolve_teacher_rank
 
 COLUMNS = [
     "dimension", "student_width", "replicate", "beta", "alpha", "time",
@@ -41,6 +42,7 @@ def main():
         "study_id", "dimension", "beta", "alpha", "student_width",
         "replicate", "time", "population_risk", "bias_mismatch",
     ]]
+    df["teacher_rank"] = resolve_teacher_rank(int(cfg["dimension"]), cfg.get("teacher_rank"))
     output = Path(args.output)
     output.parent.mkdir(parents=True, exist_ok=True)
     df.to_csv(output, index=False)

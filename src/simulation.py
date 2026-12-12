@@ -7,7 +7,7 @@ import platform
 import scipy
 import numpy as np
 import pandas as pd
-from .dgps import make_diagonal_model, initialize_student, initialize_bias
+from .dgps import make_diagonal_model, initialize_student, initialize_bias, resolve_teacher_rank
 from .methods import solve_paper_population_gf
 
 
@@ -21,6 +21,7 @@ def build_times(config):
 
 def simulate(config: dict):
     d = int(config['dimension'])
+    rank = resolve_teacher_rank(d, config.get('teacher_rank'))
     widths = list(map(int, config['student_widths']))
     betas = list(map(float, config['covariance_exponents']))
     n_rep = int(config['n_replicates'])
@@ -42,7 +43,7 @@ def simulate(config: dict):
                          else float(config['teacher_exponent']))
                 if alpha < 0:
                     raise ValueError('Negative teacher exponent: alpha_plus_beta must exceed beta')
-                lam, B = make_diagonal_model(d, beta, alpha, config.get('teacher_rank'))
+                lam, B = make_diagonal_model(d, beta, alpha, rank)
                 t, risks, biases = solve_paper_population_gf(
                     W0, b0, lam, B, times,
                     delta=float(config.get('delta', 0.05)),
@@ -53,7 +54,7 @@ def simulate(config: dict):
                                  'beta': beta, 'alpha': round(alpha, 10), 'student_width': rs,
                                  'replicate': rep, 'time': float(t_i),
                                  'population_risk': float(risk_i),
-                                 'bias_mismatch': float(e_i)})
+                                 'bias_mismatch': float(e_i), 'teacher_rank': rank})
                 completed += 1
                 print(f'Completed {completed}/{total}: beta={beta}, alpha={alpha:.2f}, '
                       f'r_s={rs}, rep={rep}', flush=True)
