@@ -54,6 +54,16 @@ def test_output_grid_does_not_control_accepted_steps():
             assert large['nfev']>=small['nfev']
 
 
+def test_float32_covariance_is_promoted_before_forming_solver_coefficients():
+    W, b, lam, B, times = inputs()
+    W, lam = W.astype(np.float32), lam.astype(np.float32)
+    options = dict(rtol=1e-10, atol=1e-12)
+    actual = solve(W, b, lam, B, times, **options)
+    expected = solve(W.astype(float), b, lam.astype(float), B, times, **options)
+    for observed, reference in zip(actual, expected):
+        np.testing.assert_array_equal(observed, reference)
+
+
 @pytest.mark.parametrize('settings',[{'method':'BDF'}, {'method':[]},
     {'method':'LSODA','d':256,'rs':32}, {'risk_evaluator':'unsafe_trace'},
     {'state_storage':'restart'}])

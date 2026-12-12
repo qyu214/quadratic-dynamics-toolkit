@@ -1,0 +1,9 @@
+{
+  "passed": true,
+  "accepted_trajectory_counts": {
+    "results/final_project_validation/retained-0": 9,
+    "results/final_gradient_flow_pilot": 6,
+    "results/final_gradient_flow": 192
+  },
+  "checks": "Same model/numerical configuration; complete exact time grids; finite values; recomputed analytic floor; consistent risk decomposition"
+}

@@ -1,0 +1,10 @@
+{
+  "created_utc": "2026-12-12T02:56:50.511812+00:00",
+  "command": "python -m scripts.plot_fixed_budget_primary results/fixed_budget_primary_20261211",
+  "source_sha256": "850eac57de48fef2f80fbd3805d5e079999f5cb5765b9663a917474b60852804",
+  "data_sha256": {
+    "summary.csv": "40d49e13047a49cb442daefbca249eff13661da865c14579cb465a3ac9a05492",
+    "frozen_selection.json": "3cc6946dc94e64c095d2a020d9861881fcd6cb61113c89757a6a24cbf326e304"
+  },
+  "scope": "Plotting saved summaries; no simulations were run."
+}

@@ -1,0 +1,46 @@
+{
+  "status": "passed",
+  "checked_utc": "2026-12-12T02:57:50.373987+00:00",
+  "fixed_model": {
+    "d": 64,
+    "r": 32,
+    "rs": 16,
+    "alpha": 0.35,
+    "beta": 0.35,
+    "delta": 0.05,
+    "initialization_std": "paper",
+    "bias_initialization": "normal",
+    "risk_evaluator": "auto"
+  },
+  "sample_budget": 65536,
+  "updates": 512,
+  "stage_counts": {
+    "main": {
+      "rates": 18,
+      "replicates": 32,
+      "runs": 576,
+      "nonfinite": 32,
+      "finite_excursions": 5
+    },
+    "validation": {
+      "rates": 8,
+      "replicates": 32,
+      "runs": 256,
+      "nonfinite": 0,
+      "finite_excursions": 0
+    }
+  },
+  "saved_raw_rows": 52198,
+  "raw_endpoint_matches": 800,
+  "failed_prefix_matches": 32,
+  "independent_initial_states": 64,
+  "separate_seed_roots": 6,
+  "paired_across_rates": true,
+  "all_summary_intervals_recomputed": true,
+  "all_paired_intervals_recomputed": true,
+  "no_survivor_only_means": true,
+  "finite_excursions_included_in_means": true,
+  "selected_rate": 0.055,
+  "report_plot_source_and_data_hashes_matched": true,
+  "scope": "Current fixed-N computation; does not authenticate unavailable December 3 raw files."
+}

@@ -1,0 +1,70 @@
+{
+  "status": "passed",
+  "checked_utc": "2026-12-12T03:11:09.747723+00:00",
+  "fixed_model": {
+    "d": 64,
+    "r": 32,
+    "rs": 16,
+    "alpha": 0.35,
+    "beta": 0.35,
+    "delta": 0.05,
+    "initialization_std": "paper",
+    "bias_initialization": "normal",
+    "risk_evaluator": "auto"
+  },
+  "sample_budget": 65536,
+  "updates": 512,
+  "stage_counts": {
+    "main": {
+      "rates": 18,
+      "replicates": 32,
+      "runs": 576,
+      "nonfinite": 32,
+      "finite_excursions": 5
+    },
+    "validation": {
+      "rates": 8,
+      "replicates": 32,
+      "runs": 256,
+      "nonfinite": 0,
+      "finite_excursions": 0
+    }
+  },
+  "saved_raw_rows": 52198,
+  "raw_endpoint_matches": 800,
+  "failed_prefix_matches": 32,
+  "independent_initial_states": 64,
+  "separate_seed_roots": 6,
+  "paired_across_rates": true,
+  "all_summary_intervals_recomputed": true,
+  "all_paired_intervals_recomputed": true,
+  "no_survivor_only_means": true,
+  "finite_excursions_included_in_means": true,
+  "selected_rate": 0.055,
+  "source_hashes_matched": {
+    "scripts/fixed_budget_primary.py": "2fcf9364445a13c62abd8f2b92e59787cbcb1df25357581ff96958fd81dcbbde",
+    "scripts/fixed_budget_sweep.py": "d7a329bfe8500e70c72d24cf9e59a793da692b7afed31791ecbb3c20bc4bc167",
+    "src/simulation.py": "cae0c42b8072309d1d2e7b993d9eb35303cee96ec24f12533f071db1cfc95fcc",
+    "src/experiment_config.py": "50ed0f2cc878f3fcfc5c02c76c51a82d651050a66fbbb0a5ee27cdd3501dce8c",
+    "src/metrics.py": "dcd03514c3d4f74e249f954f68c995a0ed0ac2ae998a4022b105063e027c96ce",
+    "src/methods_optimized.py": "1d51cdb7dfe582dc358b2fc528f61ba9c6e9ce4d0eb6816a9da6323aa027d15e",
+    "src/fixed_alpha_figures.py": "25b2ff83f05b9d64a47bf88f6fc0a2fb87acbd5d2e4eb138e1485de287459da8",
+    "src/methods.py": "eaed6a24b2f79a7bd2dab90a4eb35733f48615f1032d8daefa2553d5b839ed3c",
+    "src/sgd.py": "c3c0fa3ebb552afd93109c1d636cd344e7fae21b1d3f91e3bad6e981b6c18cab",
+    "src/__init__.py": "7e13d334788a9c3e8e72e9adb8d4cbe1fa71214f400590d0ab91b99c23311403",
+    "src/comparison.py": "6ab484c8d4a17ad648d2e1d671af57e94aa65a9bd247dfbd65f1f8e94f396b94",
+    "src/width_pilot_figures.py": "a53da202748b04c144a545b0216152e2a6bccf3b0ce995549564ce30905e9f39",
+    "src/experiments.py": "da65f0ad43437eaef449801a24686a4a19a9bc6f9f6859bda584e6137d79ea53",
+    "src/figures.py": "05316e0718f0b61026138d9c45cb3e417bb66e66f2f6c66d4bb83064bb19bb5b",
+    "src/risk.py": "ebcac59944a5eb5647b6d47708f784d61e41f7fb8451618526999a19c49b057d",
+    "src/dgps.py": "ac189334d05d999296fd7aeaf2a09cddb9919e2fe10b9f19704bde21a0c9fc94",
+    "src/sgd_experiments.py": "5f324452f7e7ca7e8df41e06697cd75f6e0c3ed69ec014645a0ab596f3a3e096",
+    "src/ui_support.py": "eed20a8a9d18e00a99c0620251c28bf6c4eba9fa396b3203374697b73d701047",
+    "src/analyze.py": "7b816b919e26a4747d54d7852c9e8c71437534b444bc3399676d82a057dbbfcc"
+  },
+  "execution_source_snapshots": {
+    "scripts/fixed_budget_sweep.py": "results/fixed_budget_primary_20261211/execution_sources/scripts/fixed_budget_sweep.py"
+  },
+  "report_plot_source_and_data_hashes_matched": true,
+  "scope": "Current fixed-N computation; does not authenticate unavailable December 3 raw files."
+}

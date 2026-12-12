@@ -1,0 +1,65 @@
+{
+  "study_id": "final_gradient_flow",
+  "base": {
+    "d": 256,
+    "r": 128,
+    "rs": 32,
+    "time_max": 80.0,
+    "time_grid": "log",
+    "time_start": 0.02,
+    "n_time_points": 161,
+    "replicates": 32,
+    "seed": 20261019,
+    "initialization_std": "paper",
+    "bias_initialization": "normal",
+    "method": "RK45",
+    "risk_evaluator": "auto",
+    "state_storage": "retained",
+    "delta": 0.05,
+    "rtol": 1e-08,
+    "atol": 1e-10
+  },
+  "workers": 1,
+  "plot_scales": [
+    "linear",
+    "loglog"
+  ],
+  "conditions": [
+    {
+      "label": "beta=0.1, width=32",
+      "alpha": 0.6,
+      "beta": 0.1,
+      "rs": 32
+    },
+    {
+      "label": "beta=0.35, width=32",
+      "alpha": 0.35,
+      "beta": 0.35,
+      "rs": 32
+    },
+    {
+      "label": "beta=0.6, width=32",
+      "alpha": 0.09999999999999998,
+      "beta": 0.6,
+      "rs": 32
+    },
+    {
+      "label": "beta=0.35, width=8",
+      "alpha": 0.35,
+      "beta": 0.35,
+      "rs": 8
+    },
+    {
+      "label": "beta=0.35, width=16",
+      "alpha": 0.35,
+      "beta": 0.35,
+      "rs": 16
+    },
+    {
+      "label": "beta=0.35, width=64",
+      "alpha": 0.35,
+      "beta": 0.35,
+      "rs": 64
+    }
+  ]
+}

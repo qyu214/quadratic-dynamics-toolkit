@@ -1,0 +1,45 @@
+{
+  "status": "passed",
+  "archive": "/Users/qyyu/Downloads/stats607-submit.tdOCby/quadratic-dynamics-toolkit/tmp/packaging/STATS607_YU_fixed_budget_candidate.zip",
+  "archive_sha256": "b3068e1cb50e551d6e137bdae01aaa05fee2a0b37e70ac23a853168ac04f454d",
+  "archive_bytes": 37733799,
+  "manifest_files_checked": 759,
+  "no_git_environment_cache_or_temporary_files": true,
+  "extracted_root": "/private/tmp/stats607-extracted-x77blu2e/quadratic-dynamics-toolkit",
+  "imported_src": "/private/tmp/stats607-extracted-x77blu2e/quadratic-dynamics-toolkit/src/__init__.py",
+  "python": "/Users/qyyu/Downloads/stats607-submit.tdOCby/validation-venv/bin/python",
+  "command": [
+    "make",
+    "submission-demo",
+    "PYTHON=/Users/qyyu/Downloads/stats607-submit.tdOCby/validation-venv/bin/python"
+  ],
+  "elapsed_seconds": 7.202748167037498,
+  "demo_elapsed_seconds": 5.781678624975029,
+  "checks": {
+    "run": {
+      "all_artifacts_present": true,
+      "metadata_complete": true,
+      "saved_configs_parse_and_match": true,
+      "counts_and_time_grids_match": true,
+      "finite_trajectories_and_diagnostics": true,
+      "risk_above_rank_floor": true,
+      "saved_floors_match_model": true,
+      "saved_gap_matches_risk_minus_floor": true
+    },
+    "independent_analytic_spectral_and_dense_floor_agreement": true,
+    "replay": {
+      "all_artifacts_present": true,
+      "metadata_complete": true,
+      "saved_configs_parse_and_match": true,
+      "counts_and_time_grids_match": true,
+      "finite_trajectories_and_diagnostics": true,
+      "risk_above_rank_floor": true,
+      "saved_floors_match_model": true,
+      "saved_gap_matches_risk_minus_floor": true
+    },
+    "saved_config_replay_identical": true,
+    "solver_diagnostics_identical_except_timings": true
+  },
+  "pdf_sha256": "ce66f71191c9588e19a197e00ddb4ce511fcacac38c5182c98b3022cf61e31d5",
+  "note": "Exact archive extracted to a new directory; import and demo use the extracted source and isolated validation interpreter, with no PYTHONPATH or user site packages."
+}

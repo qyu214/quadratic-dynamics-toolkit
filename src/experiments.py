@@ -171,7 +171,7 @@ def main():
             print(json.dumps(experiment.to_dict(), indent=2, allow_nan=False))
             return
         output = run_experiment(spec, args.output, workers=args.workers)
-    except (ValueError, FileExistsError) as exc:
+    except (ValueError, OSError) as exc:
         parser.error(str(exc))
     print(f"Saved experiment, raw results, summaries, metadata and figures to {output}")
 

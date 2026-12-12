@@ -1,0 +1,4 @@
+OPENBLAS_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 /workspace/scratch/0c70a2ce137e/quadratic-dynamics-toolkit/.venv/bin/python -m scripts.submission_demo
+Submission demo PASSED: 3 conditions, 9 trajectories, 1449 saved timepoint rows per run.
+Saved-config replay matches exactly; independent rank-floor checks passed.
+Completed in 11.32 seconds. Evidence: /workspace/scratch/0c70a2ce137e/submission-check/quadratic-dynamics-toolkit/results/experiments/submission_demo-20261118T112755.244541Z/acceptance.json

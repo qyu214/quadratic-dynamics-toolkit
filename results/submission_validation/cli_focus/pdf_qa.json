@@ -1,0 +1,14 @@
+{
+  "status": "passed",
+  "checked_utc": "2026-12-12T03:45:24.778041+00:00",
+  "pdf": "report/report-YU.pdf",
+  "sha256": "eda1a95bcaa1cec3a1bfc502421a7de70f309e1ab79bd6805fcdd17fee10696e",
+  "pages": 3,
+  "UI_descriptions_removed_from_current_main_documents": true,
+  "visual_inspection": {
+    "page_1": "Rendered and inspected; text, formula and margins are readable",
+    "pages_2_and_3": "Pixel-identical to previously inspected final pages",
+    "result": "passed"
+  },
+  "scope": "Current main prose focuses on command-line experiments; implementation and historical validation records retained."
+}

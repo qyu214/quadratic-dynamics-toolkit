@@ -1,0 +1,10 @@
+{
+  "unique_trajectories": 192,
+  "saved_times_per_trajectory": 161,
+  "n_per_condition": 32,
+  "all_finite": true,
+  "minimum_gap_to_floor": 1.4521620094742893e-06,
+  "largest_risk_increase_between_saved_times": -8.009406948228381e-07,
+  "beta_initialization_pairing_verified": true,
+  "failed_trajectories": 0
+}

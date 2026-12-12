@@ -1,0 +1,54 @@
+{
+  "status": "complete",
+  "created_utc": "2026-12-11T17:05:19.652614+00:00",
+  "environment": {
+    "python": "3.13.15",
+    "platform": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "pandas": "3.1.2",
+    "matplotlib": "3.11.2"
+  },
+  "source_hashes": {
+    "results/final_project_validation/retained-0/resolved_config.json": "5e6f3de7975a2af3ebdf5a89339513a069227ee18f1e623a62e902c1c20395c9",
+    "results/final_project_validation/retained-0/trajectories.csv": "99030310fa14e96fe0dfb878378db4b65cc66e2e769553899aaea4869ec17fac",
+    "results/final_gradient_flow_pilot/resolved_config.json": "e1e7c07714d9c1aef5f3b67d74df5409bc3bad227fee354b1a22d7e1d66facce",
+    "results/final_gradient_flow_pilot/trajectories.csv": "82a9531a5571789d9b6c01129b9907f85520fdef8a385ffa5ef2d4ff20d5459d"
+  },
+  "code_sha256": {
+    "/Users/qyyu/Downloads/stats607-submit.tdOCby/quadratic-dynamics-toolkit/scripts/final_gradient_flow.py": "bca7755463ae4721f310eef59fafcd518df366ad632e8db8f61a189292eae51d",
+    "src/simulation.py": "cae0c42b8072309d1d2e7b993d9eb35303cee96ec24f12533f071db1cfc95fcc",
+    "src/experiment_config.py": "50ed0f2cc878f3fcfc5c02c76c51a82d651050a66fbbb0a5ee27cdd3501dce8c",
+    "src/metrics.py": "dcd03514c3d4f74e249f954f68c995a0ed0ac2ae998a4022b105063e027c96ce",
+    "src/methods_optimized.py": "1d51cdb7dfe582dc358b2fc528f61ba9c6e9ce4d0eb6816a9da6323aa027d15e",
+    "src/fixed_alpha_figures.py": "25b2ff83f05b9d64a47bf88f6fc0a2fb87acbd5d2e4eb138e1485de287459da8",
+    "src/methods.py": "eaed6a24b2f79a7bd2dab90a4eb35733f48615f1032d8daefa2553d5b839ed3c",
+    "src/sgd.py": "c3c0fa3ebb552afd93109c1d636cd344e7fae21b1d3f91e3bad6e981b6c18cab",
+    "src/__init__.py": "7e13d334788a9c3e8e72e9adb8d4cbe1fa71214f400590d0ab91b99c23311403",
+    "src/comparison.py": "6ab484c8d4a17ad648d2e1d671af57e94aa65a9bd247dfbd65f1f8e94f396b94",
+    "src/width_pilot_figures.py": "a53da202748b04c144a545b0216152e2a6bccf3b0ce995549564ce30905e9f39",
+    "src/experiments.py": "da65f0ad43437eaef449801a24686a4a19a9bc6f9f6859bda584e6137d79ea53",
+    "src/figures.py": "05316e0718f0b61026138d9c45cb3e417bb66e66f2f6c66d4bb83064bb19bb5b",
+    "src/risk.py": "ebcac59944a5eb5647b6d47708f784d61e41f7fb8451618526999a19c49b057d",
+    "src/dgps.py": "ac189334d05d999296fd7aeaf2a09cddb9919e2fe10b9f19704bde21a0c9fc94",
+    "src/sgd_experiments.py": "5f324452f7e7ca7e8df41e06697cd75f6e0c3ed69ec014645a0ab596f3a3e096",
+    "src/ui_support.py": "eed20a8a9d18e00a99c0620251c28bf6c4eba9fa396b3203374697b73d701047",
+    "src/analyze.py": "7b816b919e26a4747d54d7852c9e8c71437534b444bc3399676d82a057dbbfcc"
+  },
+  "rng": "PCG64 / SeedSequence(seed, d, rs, replicate)",
+  "pairing": "Same W0 and b0 across beta at fixed width; independent seeds across widths",
+  "initialization": "W_ij ~ N(0,1/d), b0 ~ N(0,1); E[WW^T/rs]=I/d for every width",
+  "uncertainty": "Pointwise 95% Student-t CI across initializations, not simultaneous bands",
+  "thread_environment": {
+    "OPENBLAS_NUM_THREADS": "1",
+    "VECLIB_MAXIMUM_THREADS": "1",
+    "OMP_NUM_THREADS": "1",
+    "MKL_NUM_THREADS": "1"
+  },
+  "elapsed_seconds": 44.88311383302789,
+  "reused_trajectories": 15,
+  "new_trajectories": 177,
+  "successful_trajectories": 192,
+  "failed_trajectories": 0,
+  "timepoint_rows": 30912
+}

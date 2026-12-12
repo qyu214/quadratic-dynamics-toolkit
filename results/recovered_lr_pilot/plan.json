@@ -1,0 +1,96 @@
+{
+  "cases": [
+    {
+      "case": "anchor",
+      "d": 32,
+      "beta": 0.0,
+      "batch_size": 1,
+      "sample_budget": 256,
+      "initialization": "standard"
+    },
+    {
+      "case": "isotropic16",
+      "d": 16,
+      "beta": 0.0,
+      "batch_size": 1,
+      "sample_budget": 256,
+      "initialization": "standard"
+    },
+    {
+      "case": "isotropic64",
+      "d": 64,
+      "beta": 0.0,
+      "batch_size": 1,
+      "sample_budget": 256,
+      "initialization": "standard"
+    },
+    {
+      "case": "colored32",
+      "d": 32,
+      "beta": 0.6,
+      "batch_size": 1,
+      "sample_budget": 256,
+      "initialization": "standard"
+    },
+    {
+      "case": "colored64",
+      "d": 64,
+      "beta": 0.6,
+      "batch_size": 1,
+      "sample_budget": 256,
+      "initialization": "standard"
+    },
+    {
+      "case": "longer",
+      "d": 32,
+      "beta": 0.6,
+      "batch_size": 1,
+      "sample_budget": 512,
+      "initialization": "standard"
+    },
+    {
+      "case": "batch8",
+      "d": 32,
+      "beta": 0.6,
+      "batch_size": 8,
+      "sample_budget": 256,
+      "initialization": "standard"
+    },
+    {
+      "case": "rescaled",
+      "d": 32,
+      "beta": 0.6,
+      "batch_size": 1,
+      "sample_budget": 256,
+      "initialization": "rescaled"
+    }
+  ],
+  "delta": 0.05,
+  "r": 8,
+  "rs": 4,
+  "spectral_sum": 0.7,
+  "tuning_seeds": [
+    38001,
+    38002
+  ],
+  "heldout_seeds": [
+    38003,
+    38004
+  ],
+  "benchmark_seeds": [
+    38005,
+    38006
+  ],
+  "tuning_replicates": 3,
+  "heldout_replicates": 6,
+  "matrix_lr": "eta",
+  "scalar_lr": "eta / delta",
+  "noise_std": 0.0,
+  "starting_rates": [
+    0.001,
+    0.004,
+    0.016
+  ],
+  "time_cap_seconds": 180.0,
+  "calibration": "c=32*best_eta at anchor; saturated numerator uses independent multiplier (34/32)c"
+}

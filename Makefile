@@ -107,3 +107,45 @@ UI_PORT ?= 8501
 .PHONY: ui
 ui:
 	$(THREAD_ENV) $(PYTHON) -m streamlit run streamlit_app.py --server.address 127.0.0.1 --server.port $(UI_PORT) --server.headless true --browser.gatherUsageStats false
+
+# Final hand-in: checked example, optional report rebuild, and portable source ZIP.
+.PHONY: submission-demo report submission-package
+submission-demo:
+	$(THREAD_ENV) $(PYTHON) -m scripts.submission_demo
+
+report:
+	$(THREAD_ENV) $(PYTHON) -m scripts.build_report
+
+submission-package:
+	$(PYTHON) -m scripts.package_submission
+
+# Optional experimental SGD; the validated GF CLI/UI are unchanged.
+# Course entry point: fixed sample budget, three rates, no UI dependency.
+.PHONY: demo-course
+demo-course:
+	$(THREAD_ENV) $(PYTHON) -m scripts.course_demo --config configs/sgd_course_demo.json
+
+.PHONY: demo-sgd validate-sgd
+demo-sgd:
+	$(THREAD_ENV) $(PYTHON) -m src.sgd_experiments --config configs/sgd_demo.json
+
+SGD_VALIDATION_DIR ?= results/sgd-validation-local
+validate-sgd:
+	$(THREAD_ENV) $(PYTHON) -m scripts.validate_sgd --output "$(SGD_VALIDATION_DIR)"
+
+SGD_SPECTRAL_DIR ?= results/sgd-spectral-local
+.PHONY: validate-sgd-spectral
+validate-sgd-spectral:
+	$(THREAD_ENV) $(PYTHON) -m scripts.sgd_spectral_study --output "$(SGD_SPECTRAL_DIR)"
+
+
+# Formal scientific experiments. Set a new output path for every rerun.
+GF_STUDY_DIR ?= results/final_gradient_flow-reproduction
+SGD_PRIMARY_DIR ?= results/fixed_budget_primary-reproduction
+.PHONY: experiment-ab experiment-c
+experiment-ab:
+	$(THREAD_ENV) $(PYTHON) -m scripts.final_gradient_flow --config configs/final_gradient_flow.json --output "$(GF_STUDY_DIR)"
+
+experiment-c:
+	$(THREAD_ENV) $(PYTHON) -m scripts.fixed_budget_primary --config configs/fixed_budget_primary.json --output "$(SGD_PRIMARY_DIR)"
+

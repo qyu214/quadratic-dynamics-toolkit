@@ -134,6 +134,22 @@ class SavedRun:
         return stream.getvalue()
 
 
+def read_result_csv(data, *, nrows=None):
+    """Read saved CSV bytes without reinterpreting names or losing float precision.
+
+    Names such as ``NA``, ``null`` and ``001`` are valid experiment/condition
+    labels. Explicit text types preserve them while numeric missing values
+    (for example one-replicate uncertainty) retain their NaN meaning.
+    """
+    float_columns = ("alpha", "beta", "time", "final_time", "rank_floor", "mean_risk", "sd_risk",
+                     "mean_abs_bias", "mcse_risk", "mean_gap_to_floor", "ci95_low", "ci95_high",
+                     "population_risk", "bias_mismatch", "gap_to_floor", "rhs_seconds",
+                     "risk_seconds", "integration_seconds", "runtime_seconds")
+    converters = {name: lambda value: float(value) if value else float("nan") for name in float_columns}
+    return pd.read_csv(BytesIO(data), nrows=nrows, keep_default_na=False, converters=converters,
+                       dtype={name: str for name in ("study_id", "condition_id", "label")})
+
+
 def load_run(path):
     """Read a completed Phase 1 bundle. Loading never invokes the solver."""
     path = Path(path)
@@ -146,13 +162,8 @@ def load_run(path):
         names.append("solver_diagnostics.csv")
     names += [str(p.relative_to(path)) for p in sorted((path / "figures").glob("learning_curves_*.*"))]
     files = {name: (path / name).read_bytes() for name in names}
-    # Preserve float round trips, especially gaps close to the floor. Empty
-    # sample-SD/CI fields from single-replicate runs retain their NaN meaning.
-    float_columns = ("alpha", "beta", "time", "final_time", "rank_floor", "mean_risk", "sd_risk",
-                     "mean_abs_bias", "mcse_risk", "mean_gap_to_floor", "ci95_low", "ci95_high")
-    converters = {name: lambda value: float(value) if value else float("nan") for name in float_columns}
-    return SavedRun(path, pd.read_csv(BytesIO(files["summary.csv"]), converters=converters),
-                    pd.read_csv(BytesIO(files["endpoints.csv"]), converters=converters),
+    return SavedRun(path, read_result_csv(files["summary.csv"]),
+                    read_result_csv(files["endpoints.csv"]),
                     json.loads(files["resolved_config.json"]), metadata, files)
 
 

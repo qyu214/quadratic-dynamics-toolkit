@@ -64,7 +64,11 @@ def population_risk(W, b, lam, B, *, evaluator="auto", block_rows=None, diagnost
     squared residual blocks near cancellation. For rs >= d it uses blocks
     directly. No negative risk is clipped. dense calls the original reference.
     diagnostics, when supplied, is updated with evaluation/fallback counts.
+    Inputs are evaluated in float64, including weights supplied as float32;
+    the cancellation guard and near-fit residual arithmetic use that precision.
     """
+    W = np.asarray(W, dtype=float)
+    lam = np.asarray(lam, dtype=float)
     diagonal = teacher_diagonal(B)
     if evaluator not in ("auto", "blocked", "dense"):
         raise ValueError("risk evaluator must be 'auto', 'blocked', or 'dense'")

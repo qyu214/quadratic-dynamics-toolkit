@@ -1,0 +1,113 @@
+{
+  "checked_utc": "2026-12-12T03:38:11.135617+00:00",
+  "status": "no_hard_deliverable_blockers",
+  "handout": "/Users/qyyu/Downloads/Final Project - due 12-11 (final presentations 12-8 and 12-10).pdf",
+  "handout_sha256": "6e87620879277e9cd88b8e1681435b29da1200b0e0144e645ba93b292e2dc939",
+  "archive_sha256": "52435aea12b16410983bd47b2c9e355c5bbae422a17b16edf6f821d2356c13fb",
+  "manifest_files_checked": 709,
+  "pdf_pages": 3,
+  "checks": {
+    "course_goal": {
+      "status": "met",
+      "evidence": "report/report-YU.md:39-54; computational improvements to research simulations"
+    },
+    "source_zip": {
+      "status": "met",
+      "evidence": "dist/STATS607_YU_source_20261211_final.zip"
+    },
+    "clear_install_usage": {
+      "status": "met",
+      "evidence": "README.md:11-33; explicit Python 3.13 virtual-environment and requirements commands"
+    },
+    "environment_files": {
+      "status": "met",
+      "evidence": "requirements.txt; optional requirements-ui.txt and requirements-report.txt"
+    },
+    "example_script": {
+      "status": "met",
+      "evidence": "scripts/submission_demo.py and configs/final_project_validation.json"
+    },
+    "report_name_and_pages": {
+      "status": "met",
+      "evidence": "report/report-YU.pdf; 3 pages"
+    },
+    "motivation_problem": {
+      "status": "met",
+      "evidence": "report/report-YU.md:7-12"
+    },
+    "motivation_importance": {
+      "status": "met",
+      "evidence": "report/report-YU.md:10-17"
+    },
+    "motivation_beneficiaries": {
+      "status": "met",
+      "evidence": "report/report-YU.md:18-19"
+    },
+    "description_built": {
+      "status": "met",
+      "evidence": "report/report-YU.md:39-45"
+    },
+    "description_how_it_works": {
+      "status": "met",
+      "evidence": "report/report-YU.md:23-59"
+    },
+    "description_course_techniques": {
+      "status": "met",
+      "evidence": "report/report-YU.md:52-54"
+    },
+    "results_demonstration": {
+      "status": "met",
+      "evidence": "report/report-YU.md:61-116; two scientific figures and a performance table"
+    },
+    "lessons_challenges": {
+      "status": "met",
+      "evidence": "report/report-YU.md:120-126"
+    },
+    "lessons_course_changes": {
+      "status": "met",
+      "evidence": "report/report-YU.md:128-136"
+    },
+    "demo_self_contained": {
+      "status": "met",
+      "evidence": "ZIP includes all local imports, configuration and requirements; no account or data download"
+    },
+    "demo_under_30_minutes": {
+      "status": "met_for_execution",
+      "evidence": 5.745497083000373,
+      "qualification": "Dependency installation duration is not included; isolated installation was verified with cached wheels"
+    },
+    "demo_main_functionality": {
+      "status": "met",
+      "evidence": "Verified nine trajectories, floors, figures, configurations and deterministic replay"
+    },
+    "demo_minimal_setup": {
+      "status": "met",
+      "evidence": "Python 3.13 plus five core dependencies; no GPU or account"
+    },
+    "presentation_preparation": {
+      "status": "met",
+      "evidence": "docs/PRESENTATION_NOTES.md: timed 0:00-5:00 outline plus Q&A, covering Motivation, Approach, Results and Plans"
+    },
+    "actual_presentation_and_upload": {
+      "status": "requires_human_confirmation",
+      "evidence": "No attendance or upload receipt is available"
+    }
+  },
+  "minor_documentation_issues": [
+    {
+      "file": "docs/FINAL_SUBMISSION.md",
+      "issue": "README heading name is stale; should read Installation and quick start",
+      "resolution": "Fixed and verified; see resolutions.json"
+    },
+    {
+      "file": "docs/PRESENTATION_NOTES.md",
+      "issue": "Final AI Q&A wording does not match the current report disclosure",
+      "resolution": "Fixed and verified; see resolutions.json"
+    }
+  ],
+  "human_items": [
+    "Handout body deadline 12-10 conflicts with filename 12-11; confirm the course-site deadline",
+    "Actual presentation and course upload are not verified"
+  ],
+  "scope": "No experiments or tests executed. Direct handout and text review, independent archive CRC and hash verification, and inspection of previous verified demo and test evidence."
+}

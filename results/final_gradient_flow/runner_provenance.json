@@ -1,0 +1,5 @@
+{
+  "executed_runner": "executed_runner.py",
+  "sha256": "bca7755463ae4721f310eef59fafcd518df366ad632e8db8f61a189292eae51d",
+  "note": "The final source adds stricter imported-data validation and handles all-failure output. Solver, random seeds, summaries and figures are unchanged from the executed snapshot."
+}

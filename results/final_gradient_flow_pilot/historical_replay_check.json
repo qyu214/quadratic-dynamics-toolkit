@@ -1,0 +1,9 @@
+{
+  "old_source": "results/final_project_validation/retained-0",
+  "old_trajectory_sha256": "99030310fa14e96fe0dfb878378db4b65cc66e2e769553899aaea4869ec17fac",
+  "checked_beta": 0.1,
+  "checked_replicate": 0,
+  "max_absolute_risk_difference": 0.0,
+  "threshold": 1e-12,
+  "passed": true
+}

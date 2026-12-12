@@ -1,0 +1,6 @@
+{
+  "seconds_per_update": 7.275260895767133e-05,
+  "upper_runs": 928,
+  "projected_trajectory_seconds": 34.567383609712124,
+  "excludes": "Imports, plotting and disk output"
+}

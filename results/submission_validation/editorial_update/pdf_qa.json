@@ -1,0 +1,38 @@
+{
+  "status": "passed",
+  "checked_utc": "2026-12-12T03:16:56.514526+00:00",
+  "pdf": "report/report-YU.pdf",
+  "sha256": "7d0213d0df87943ff498506d508f99438eac916b1e8ad80d05c6a294fcc7413a",
+  "pages": 3,
+  "required_sections_and_numbers_present": [
+    "Motivation",
+    "Project Description",
+    "Results and Demonstration",
+    "Lessons Learned",
+    "AI assistance",
+    "0.096765",
+    "0.262",
+    "0.086"
+  ],
+  "visual_inspection": {
+    "pages": [
+      1,
+      2,
+      3
+    ],
+    "result": "passed",
+    "checked": [
+      "Readable text and equations",
+      "Both scientific figures and table fit",
+      "No clipping or overlaps",
+      "Consistent margins and page numbers"
+    ]
+  },
+  "readme_figures": [
+    "results/final_gradient_flow/figures/report_gradient_flow.png",
+    "results/fixed_budget_primary_20261211/figures/report_learning_rate.png"
+  ],
+  "relative_links_checked": 18,
+  "code_config_test_and_scientific_result_files_unchanged": 209,
+  "scope": "Documentation edits only; existing 309-test result remains applicable. No scientific simulations run."
+}

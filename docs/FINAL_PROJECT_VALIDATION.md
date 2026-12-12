@@ -1,3 +1,5 @@
+> Historical validation record, preserved without changing the measurements. See [FINAL_VALIDATION.md](FINAL_VALIDATION.md) for the December 11 submission checks and [../README.md](../README.md) for current scope.
+
 # Final project validation
 
 Starting point: integrated branch `feature/constrained-parameter-sweeps`,

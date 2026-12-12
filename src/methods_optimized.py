@@ -53,6 +53,11 @@ def solve_paper_population_gf_optimized(
     retained keeps solve_ivp's original t_eval storage behavior.
     """
     start = perf_counter()
+    # Match SciPy's float64 state arithmetic before forming lam**2. Squaring
+    # a float32 covariance first would otherwise bake lower-precision model
+    # coefficients into an apparently float64 solve.
+    W0 = np.asarray(W0, dtype=float)
+    lam = np.asarray(lam, dtype=float)
     times = np.asarray(times, float)
     if not np.isfinite(delta) or delta <= 0 or times.ndim != 1 \
             or len(times) < 2 or times[0] < 0 or not np.isfinite(times).all() \

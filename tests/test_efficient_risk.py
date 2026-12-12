@@ -80,6 +80,23 @@ def test_noncommuting_teacher_rejected():
         population_risk(np.ones((4,2)),0.,np.ones(4),B)
 
 
+@pytest.mark.parametrize("evaluator", ["auto", "blocked", "dense"])
+def test_float32_inputs_use_float64_near_fit_arithmetic(evaluator):
+    # Compare the exact float32 *input values* after promotion, rather than
+    # pretending their already-rounded entries match the original float64 W.
+    d, rs = 16, 4
+    lam, B = make_diagonal_model(d, .35, .35, rs)
+    W = np.zeros((d, rs))
+    W[np.arange(rs), np.arange(rs)] = np.sqrt(rs * np.diag(B)[:rs]) * (1 + 1e-6)
+    W, lam = W.astype(np.float32), lam.astype(np.float32)
+    promoted_W, promoted_lam = W.astype(float), lam.astype(float)
+    b = float(np.sum(promoted_lam[:, None] * promoted_W**2) / rs)
+    expected, _, _, expected_e = population_risk_and_gradients(promoted_W, b, promoted_lam, B)
+    actual, e = population_risk(W, b, lam, B, evaluator=evaluator)
+    np.testing.assert_allclose(actual, expected, rtol=1e-12, atol=1e-28)
+    np.testing.assert_allclose(e, expected_e, atol=1e-15)
+
+
 @pytest.mark.parametrize('r,rs',[(6,8),(12,12)])
 @pytest.mark.parametrize('perturbation',[1e-4,1e-8,1e-12])
 def test_rotated_near_fit_against_decimal_arithmetic(r,rs,perturbation):

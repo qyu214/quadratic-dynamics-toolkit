@@ -1,0 +1,17 @@
+{
+  "command": [
+    "/Users/qyyu/Downloads/stats607-submit.tdOCby/validation-venv/bin/python",
+    "-m",
+    "pytest",
+    "-q"
+  ],
+  "exit_code": 0,
+  "elapsed_seconds": 50.58405412500724,
+  "log": "results/submission_validation/final_scope/pytest.log",
+  "thread_environment": {
+    "OPENBLAS_NUM_THREADS": "1",
+    "VECLIB_MAXIMUM_THREADS": "1",
+    "OMP_NUM_THREADS": "1",
+    "MKL_NUM_THREADS": "1"
+  }
+}

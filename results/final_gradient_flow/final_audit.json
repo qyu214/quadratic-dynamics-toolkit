@@ -1,0 +1,97 @@
+{
+  "passed": true,
+  "hash_checks": [
+    {
+      "file": "results/final_project_validation/retained-0/resolved_config.json",
+      "sha256_matches": true
+    },
+    {
+      "file": "results/final_project_validation/retained-0/trajectories.csv",
+      "sha256_matches": true
+    },
+    {
+      "file": "results/final_gradient_flow_pilot/resolved_config.json",
+      "sha256_matches": true
+    },
+    {
+      "file": "results/final_gradient_flow_pilot/trajectories.csv",
+      "sha256_matches": true
+    },
+    {
+      "file": "results/final_gradient_flow/executed_runner.py",
+      "sha256_matches": true
+    },
+    {
+      "file": "src/simulation.py",
+      "sha256_matches": true
+    },
+    {
+      "file": "src/experiment_config.py",
+      "sha256_matches": true
+    },
+    {
+      "file": "src/metrics.py",
+      "sha256_matches": true
+    },
+    {
+      "file": "src/methods_optimized.py",
+      "sha256_matches": true
+    },
+    {
+      "file": "src/fixed_alpha_figures.py",
+      "sha256_matches": true
+    },
+    {
+      "file": "src/methods.py",
+      "sha256_matches": true
+    },
+    {
+      "file": "src/sgd.py",
+      "sha256_matches": true
+    },
+    {
+      "file": "src/__init__.py",
+      "sha256_matches": true
+    },
+    {
+      "file": "src/comparison.py",
+      "sha256_matches": true
+    },
+    {
+      "file": "src/width_pilot_figures.py",
+      "sha256_matches": true
+    },
+    {
+      "file": "src/experiments.py",
+      "sha256_matches": true
+    },
+    {
+      "file": "src/figures.py",
+      "sha256_matches": true
+    },
+    {
+      "file": "src/risk.py",
+      "sha256_matches": true
+    },
+    {
+      "file": "src/dgps.py",
+      "sha256_matches": true
+    },
+    {
+      "file": "src/sgd_experiments.py",
+      "sha256_matches": true
+    },
+    {
+      "file": "src/ui_support.py",
+      "sha256_matches": true
+    },
+    {
+      "file": "src/analyze.py",
+      "sha256_matches": true
+    }
+  ],
+  "recomputed_summary_check": "All endpoint means, SDs, MCSEs and intervals agree with raw-data recomputation within 1e-14 relative and 1e-15 absolute tolerance.",
+  "width_bar_check": "All four widths have 32 endpoints; interval radius independently recomputed with t(31), SD/sqrt(32); floor plus finite-time gap equals mean risk.",
+  "reproduction_command_check": "Configuration, module, required core files and both optional reuse sources exist; --help and source import were inspected.",
+  "focused_tests": "4 passed; includes mismatch/partial source rejection, correct seed pairing, paired uncertainty and all-solver-failure handling."
+}

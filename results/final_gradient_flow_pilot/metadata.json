@@ -1,0 +1,28 @@
+{
+  "status": "complete",
+  "purpose": "Timing pilot before expanding to 32 initializations",
+  "pilot_replicate": 3,
+  "trajectory_count": 6,
+  "environment": {
+    "python": "3.13.15",
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "pandas": "3.1.2"
+  },
+  "threads": {
+    "OPENBLAS_NUM_THREADS": "1",
+    "VECLIB_MAXIMUM_THREADS": "1",
+    "OMP_NUM_THREADS": "1",
+    "MKL_NUM_THREADS": "1"
+  },
+  "sum_solver_seconds": 1.562288042041473,
+  "historical_replay": {
+    "old_source": "results/final_project_validation/retained-0",
+    "old_trajectory_sha256": "99030310fa14e96fe0dfb878378db4b65cc66e2e769553899aaea4869ec17fac",
+    "checked_beta": 0.1,
+    "checked_replicate": 0,
+    "max_absolute_risk_difference": 0.0,
+    "threshold": 1e-12,
+    "passed": true
+  }
+}

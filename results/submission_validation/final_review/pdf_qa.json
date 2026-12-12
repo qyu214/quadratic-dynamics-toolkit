@@ -1,0 +1,14 @@
+{
+  "status": "passed",
+  "checked_utc": "2026-12-12T03:40:58.964222+00:00",
+  "pdf": "report/report-YU.pdf",
+  "sha256": "0225c354b961a3857452e31368a5d5e70cad59fdb8aeeb0b3d6b436cc4701030",
+  "pages": 3,
+  "required_sections_present": true,
+  "visual_inspection": {
+    "page_3": "Inspected after clarifying 501 saved time points; no overlap or clipping",
+    "pages_1_and_2": "Pixel-identical to previously inspected final pages",
+    "result": "passed"
+  },
+  "approved_lessons_and_AI_wording_preserved": true
+}

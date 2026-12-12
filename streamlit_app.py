@@ -1,5 +1,4 @@
 """Local research interface. Launch from the repository with `make ui`."""
-from io import BytesIO
 import json
 
 import pandas as pd
@@ -185,11 +184,11 @@ def show_results(experiment):
         st.write("Learning-curve summaries")
         st.dataframe(run.summary, hide_index=True, width="stretch")
         with st.expander("Raw trajectory preview (first 1,000 rows)"):
-            st.dataframe(pd.read_csv(BytesIO(run.files["trajectories.csv"]), nrows=1000), hide_index=True, width="stretch")
+            st.dataframe(ui.read_result_csv(run.files["trajectories.csv"], nrows=1000), hide_index=True, width="stretch")
         if "solver_diagnostics.csv" in run.files:
             with st.expander("Solver diagnostics"):
                 st.caption("Saved points differ from accepted integration steps. Timings describe this saved run.")
-                st.dataframe(pd.read_csv(BytesIO(run.files["solver_diagnostics.csv"])),
+                st.dataframe(ui.read_result_csv(run.files["solver_diagnostics.csv"]),
                              hide_index=True, width="stretch")
     with provenance:
         st.write(f"Saved to `{run.path}`")

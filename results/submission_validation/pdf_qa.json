@@ -1,0 +1,19 @@
+{
+  "pdf": "report/report-YU.pdf",
+  "sha256": "1988f2c1206ecccf1d75987f1797133058febd5c6004b27eeeb75a75f41d4917",
+  "pages": 3,
+  "required_text_present": [
+    "Motivation",
+    "Project Description",
+    "Results and Demonstration",
+    "Lessons Learned",
+    "AI assistance",
+    "make submission-demo",
+    "docs/FINAL_VALIDATION.md",
+    "rtol=1e-8"
+  ],
+  "visual_review": "All three pages rendered with Poppler and inspected. No clipping, overlaps, missing glyphs, blank code spans or unreadable figures after embedding the monospace font.",
+  "source": "report/report-YU.md",
+  "render_command": "FONTCONFIG_FILE=tmp/pdfs/fonts.conf pdftoppm -scale-to 1400 -png report/report-YU.pdf tmp/pdfs/report",
+  "notes": "Rendering environment uses an explicit local Fontconfig file; this is not a report runtime dependency."
+}

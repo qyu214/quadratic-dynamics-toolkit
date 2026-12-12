@@ -1,0 +1,14 @@
+{
+  "status": "passed",
+  "checked_utc": "2026-12-12T03:11:42.052539+00:00",
+  "pdf": "report/report-YU.pdf",
+  "sha256": "609f9bd7fc79561677ea34d8f9105718d41a04b561bf2ce2c42f0ef93a58de37",
+  "pages": 3,
+  "required_sections_present": true,
+  "removed_study_not_in_report": true,
+  "visual_inspection": {
+    "changed_page_2": "rendered and inspected; no overlap, clipping or missing labels",
+    "pages_1_and_3": "pixel-identical to previously inspected renders",
+    "result": "passed"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "command": [
+    "/Users/qyyu/Downloads/stats607-submit.tdOCby/validation-venv/bin/python",
+    "-m",
+    "pip",
+    "freeze"
+  ],
+  "returncode": 0,
+  "elapsed_seconds": 0.1302182080107741,
+  "log": "pip-freeze.log"
+}

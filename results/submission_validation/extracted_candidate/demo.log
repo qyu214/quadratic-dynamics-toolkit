@@ -1,0 +1,5 @@
+OPENBLAS_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 /Users/qyyu/Downloads/stats607-submit.tdOCby/validation-venv/bin/python -m scripts.submission_demo
+Matplotlib is building the font cache; this may take a moment.
+Submission demo PASSED: 3 conditions, 9 trajectories, 1449 saved timepoint rows per run.
+Saved-config replay matches exactly; independent rank-floor checks passed.
+Completed in 13.48 seconds. Evidence: /private/tmp/stats607-extracted-0qnhqdl3/quadratic-dynamics-toolkit/results/experiments/submission_demo-20261211T171749.339614Z/acceptance.json

@@ -1,0 +1,4 @@
+# Optional: rebuild the already included final report PDF.
+-r requirements.txt
+reportlab>=4.0
+pypdf>=5.0

@@ -1,0 +1,21 @@
+{
+  "main": {
+    "rates": 18,
+    "runs": 576,
+    "replicates_per_rate": 32,
+    "nonfinite": 32,
+    "finite_excursions": 5
+  },
+  "validation": {
+    "rates": 8,
+    "runs": 256,
+    "replicates_per_rate": 32,
+    "nonfinite": 0,
+    "finite_excursions": 0
+  },
+  "status": "passed",
+  "finite_endpoints_matched_to_raw": 800,
+  "complete_cohort_scoring": true,
+  "independent_seed_roots": true,
+  "paired_initialization_and_data_across_rates": true
+}

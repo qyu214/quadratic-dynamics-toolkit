@@ -1,0 +1,11 @@
+{
+  "command": [
+    "/Users/qyyu/Downloads/stats607-submit.tdOCby/validation-venv/bin/python",
+    "-m",
+    "pip",
+    "check"
+  ],
+  "returncode": 0,
+  "elapsed_seconds": 0.1757779589970596,
+  "log": "pip-check.log"
+}

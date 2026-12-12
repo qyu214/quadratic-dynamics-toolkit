@@ -1,0 +1,18 @@
+{
+  "sample_budget": 65536,
+  "selected_rate": 0.055,
+  "validation_rates": [
+    0.03,
+    0.04,
+    0.045,
+    0.05,
+    0.055,
+    0.06,
+    0.065,
+    0.07
+  ],
+  "boundary_winner": false,
+  "selection": "Smallest main-grid complete-cohort mean risk; no survivor-only means; finite excursions stay in the score",
+  "validation_rule": "Predeclared focus rates, union the main winner and its adjacent main-grid rates if not already covered; freeze before validation.",
+  "created_utc": "2026-12-12T02:54:49.399356+00:00"
+}

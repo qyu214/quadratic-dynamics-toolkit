@@ -1,0 +1,74 @@
+{
+  "status": "passed",
+  "created_utc": "20261211T171749.339614Z",
+  "config_path": "/private/tmp/stats607-extracted-0qnhqdl3/quadratic-dynamics-toolkit/configs/final_project_validation.json",
+  "checks": {
+    "run": {
+      "all_artifacts_present": true,
+      "metadata_complete": true,
+      "saved_configs_parse_and_match": true,
+      "counts_and_time_grids_match": true,
+      "finite_trajectories_and_diagnostics": true,
+      "risk_above_rank_floor": true,
+      "saved_floors_match_model": true,
+      "saved_gap_matches_risk_minus_floor": true
+    },
+    "independent_analytic_spectral_and_dense_floor_agreement": true,
+    "replay": {
+      "all_artifacts_present": true,
+      "metadata_complete": true,
+      "saved_configs_parse_and_match": true,
+      "counts_and_time_grids_match": true,
+      "finite_trajectories_and_diagnostics": true,
+      "risk_above_rank_floor": true,
+      "saved_floors_match_model": true,
+      "saved_gap_matches_risk_minus_floor": true
+    },
+    "saved_config_replay_identical": true,
+    "solver_diagnostics_identical_except_timings": true
+  },
+  "floor_absolute_tolerance": 1e-10,
+  "code": {
+    "commit": null,
+    "tracked_files_modified": null
+  },
+  "environment": {
+    "python": "3.13.15",
+    "platform": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "pandas": "3.1.2",
+    "matplotlib": "3.11.2"
+  },
+  "thread_environment": {
+    "OPENBLAS_NUM_THREADS": "1",
+    "VECLIB_MAXIMUM_THREADS": "1",
+    "OMP_NUM_THREADS": "1",
+    "MKL_NUM_THREADS": "1"
+  },
+  "counts": {
+    "conditions": 3,
+    "trajectories": 9,
+    "raw_rows": 1449,
+    "summary_rows": 483,
+    "endpoint_rows": 3,
+    "diagnostic_rows": 9
+  },
+  "replay_max_absolute_differences": {
+    "time": 0.0,
+    "population_risk": 0.0,
+    "bias_mismatch": 0.0,
+    "rank_floor": 0.0,
+    "gap_to_floor": 0.0
+  },
+  "elapsed_seconds": 13.476318625034764,
+  "simulation_seconds": {
+    "run": 2.3662787079811096,
+    "replay": 2.329140708956402
+  },
+  "notes": [
+    "Exact replay is checked within this environment; no cross-platform bitwise claim.",
+    "Floor checks do not certify ODE error or prove convergence to the floor.",
+    "Runtime is recorded without a hardware-dependent pass/fail threshold."
+  ]
+}

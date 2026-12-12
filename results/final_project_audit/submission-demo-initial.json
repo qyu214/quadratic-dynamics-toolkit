@@ -1,0 +1,74 @@
+{
+  "status": "passed",
+  "created_utc": "20261118T112425.905969Z",
+  "config_path": "/workspace/scratch/0c70a2ce137e/quadratic-dynamics-toolkit/configs/final_project_validation.json",
+  "checks": {
+    "run": {
+      "all_artifacts_present": true,
+      "metadata_complete": true,
+      "saved_configs_parse_and_match": true,
+      "counts_and_time_grids_match": true,
+      "finite_trajectories_and_diagnostics": true,
+      "risk_above_rank_floor": true,
+      "saved_floors_match_model": true,
+      "saved_gap_matches_risk_minus_floor": true
+    },
+    "independent_analytic_spectral_and_dense_floor_agreement": true,
+    "replay": {
+      "all_artifacts_present": true,
+      "metadata_complete": true,
+      "saved_configs_parse_and_match": true,
+      "counts_and_time_grids_match": true,
+      "finite_trajectories_and_diagnostics": true,
+      "risk_above_rank_floor": true,
+      "saved_floors_match_model": true,
+      "saved_gap_matches_risk_minus_floor": true
+    },
+    "saved_config_replay_identical": true,
+    "solver_diagnostics_identical_except_timings": true
+  },
+  "floor_absolute_tolerance": 1e-10,
+  "code": {
+    "commit": "0cbb423eec9681b9eb4b612812bd035857340e9a",
+    "tracked_files_modified": true
+  },
+  "environment": {
+    "python": "3.12.14",
+    "platform": "Linux-6.18.57-x86_64-with-glibc2.41",
+    "numpy": "2.5.5",
+    "scipy": "1.17.0",
+    "pandas": "3.1.1",
+    "matplotlib": "3.10.8"
+  },
+  "thread_environment": {
+    "OPENBLAS_NUM_THREADS": "1",
+    "VECLIB_MAXIMUM_THREADS": null,
+    "OMP_NUM_THREADS": "1",
+    "MKL_NUM_THREADS": null
+  },
+  "counts": {
+    "conditions": 3,
+    "trajectories": 9,
+    "raw_rows": 1449,
+    "summary_rows": 483,
+    "endpoint_rows": 3,
+    "diagnostic_rows": 9
+  },
+  "replay_max_absolute_differences": {
+    "time": 0.0,
+    "population_risk": 0.0,
+    "bias_mismatch": 0.0,
+    "rank_floor": 0.0,
+    "gap_to_floor": 0.0
+  },
+  "elapsed_seconds": 11.753093962001003,
+  "simulation_seconds": {
+    "run": 4.934622584001772,
+    "replay": 4.896413202997792
+  },
+  "notes": [
+    "Exact replay is checked within this environment; no cross-platform bitwise claim.",
+    "Floor checks do not certify ODE error or prove convergence to the floor.",
+    "Runtime is recorded without a hardware-dependent pass/fail threshold."
+  ]
+}

@@ -150,3 +150,27 @@ def test_plot_downloads_and_saved_loading_never_simulate(tmp_path, monkeypatch):
     (run.path / "metadata.json").write_text(json.dumps(metadata))
     with pytest.raises(ValueError, match="incomplete or failed"):
         ui.load_run(run.path)
+
+
+@pytest.mark.parametrize("study_id", ["NA", "null", "001"])
+def test_csv_roundtrip_preserves_text_identifiers_and_undefined_uncertainty(tmp_path, study_id):
+    experiment = ExperimentConfig.from_dict({
+        "study_id": study_id,
+        "base": {**small_base(), "replicates": 1},
+        "conditions": [{"label": "001", "beta": 0.1},
+                       {"label": "NA", "beta": 0.3},
+                       {"label": "null", "beta": 0.5}],
+    })
+    expected = simulate_experiment(experiment)
+    run = ui.execute_experiment(experiment, tmp_path / "run")
+    actual = ui.read_result_csv(run.files["trajectories.csv"])
+    pd.testing.assert_frame_equal(actual, expected, check_exact=True)
+    expected_summary, expected_endpoints = summarize_results(expected)
+    pd.testing.assert_frame_equal(run.summary, expected_summary, check_exact=True)
+    pd.testing.assert_frame_equal(run.endpoints, expected_endpoints, check_exact=True)
+    assert list(run.endpoints.label) == ["001", "NA", "null"]
+    assert run.summary.study_id.eq(study_id).all()
+    assert run.summary[["sd_risk", "mcse_risk", "ci95_low", "ci95_high"]].isna().all().all()
+    fig = comparison_figure(run.summary, show_floors=False, show_intervals=False)
+    assert [line.get_label() for line in fig.axes[0].lines] == ["001", "NA", "null"]
+    fig.clear()

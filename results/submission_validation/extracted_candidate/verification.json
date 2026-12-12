@@ -1,0 +1,45 @@
+{
+  "status": "passed",
+  "archive": "/Users/qyyu/Downloads/stats607-submit.tdOCby/quadratic-dynamics-toolkit/tmp/packaging/STATS607_YU_candidate_20261211.zip",
+  "archive_sha256": "a1baf1b777742b69a0e14454388a0eb7c4d0075dadb3bf9f55037d0064f83e9d",
+  "archive_bytes": 35161170,
+  "manifest_files_checked": 649,
+  "no_git_environment_cache_or_temporary_files": true,
+  "extracted_root": "/private/tmp/stats607-extracted-0qnhqdl3/quadratic-dynamics-toolkit",
+  "imported_src": "/private/tmp/stats607-extracted-0qnhqdl3/quadratic-dynamics-toolkit/src/__init__.py",
+  "python": "/Users/qyyu/Downloads/stats607-submit.tdOCby/validation-venv/bin/python",
+  "command": [
+    "make",
+    "submission-demo",
+    "PYTHON=/Users/qyyu/Downloads/stats607-submit.tdOCby/validation-venv/bin/python"
+  ],
+  "elapsed_seconds": 14.797841249965131,
+  "demo_elapsed_seconds": 13.476318625034764,
+  "checks": {
+    "run": {
+      "all_artifacts_present": true,
+      "metadata_complete": true,
+      "saved_configs_parse_and_match": true,
+      "counts_and_time_grids_match": true,
+      "finite_trajectories_and_diagnostics": true,
+      "risk_above_rank_floor": true,
+      "saved_floors_match_model": true,
+      "saved_gap_matches_risk_minus_floor": true
+    },
+    "independent_analytic_spectral_and_dense_floor_agreement": true,
+    "replay": {
+      "all_artifacts_present": true,
+      "metadata_complete": true,
+      "saved_configs_parse_and_match": true,
+      "counts_and_time_grids_match": true,
+      "finite_trajectories_and_diagnostics": true,
+      "risk_above_rank_floor": true,
+      "saved_floors_match_model": true,
+      "saved_gap_matches_risk_minus_floor": true
+    },
+    "saved_config_replay_identical": true,
+    "solver_diagnostics_identical_except_timings": true
+  },
+  "pdf_sha256": "1988f2c1206ecccf1d75987f1797133058febd5c6004b27eeeb75a75f41d4917",
+  "note": "Exact archive extracted to a new directory; import and demo use the extracted source and isolated validation interpreter, with no PYTHONPATH or user site packages."
+}

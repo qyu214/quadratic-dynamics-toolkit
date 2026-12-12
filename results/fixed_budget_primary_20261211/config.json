@@ -1,0 +1,65 @@
+{
+  "study_id": "fixed_budget_primary_20261211",
+  "model": {
+    "d": 64,
+    "r": 32,
+    "rs": 16,
+    "alpha": 0.35,
+    "beta": 0.35,
+    "delta": 0.05,
+    "initialization_std": "paper",
+    "bias_initialization": "normal",
+    "risk_evaluator": "auto"
+  },
+  "batch_size": 128,
+  "sample_budget": 65536,
+  "main_rates": [
+    0.001,
+    0.002,
+    0.004,
+    0.008,
+    0.0125,
+    0.02,
+    0.03,
+    0.04,
+    0.045,
+    0.05,
+    0.055,
+    0.06,
+    0.065,
+    0.07,
+    0.075,
+    0.08,
+    0.09,
+    0.1
+  ],
+  "validation_rates": [
+    0.03,
+    0.04,
+    0.045,
+    0.05,
+    0.055,
+    0.06,
+    0.065,
+    0.07
+  ],
+  "validation_rule": "Predeclared focus rates, union the main winner and its adjacent main-grid rates if not already covered; freeze before validation.",
+  "main": {
+    "replicates": 32,
+    "init_seed": 2026121121,
+    "data_seed": 2026121122
+  },
+  "validation": {
+    "replicates": 32,
+    "init_seed": 2026121123,
+    "data_seed": 2026121124
+  },
+  "runtime_probe": {
+    "replicates": 2,
+    "init_seed": 2026121125,
+    "data_seed": 2026121126
+  },
+  "save_every": 8,
+  "explosion_factor": 10.0,
+  "max_projected_seconds": 900
+}

@@ -1,0 +1,42 @@
+{
+  "status": "passed",
+  "checked_utc": "2026-12-12T03:38:46.643471+00:00",
+  "archive": "dist/STATS607_YU_source_20261211_final.zip",
+  "archive_sha256": "52435aea12b16410983bd47b2c9e355c5bbae422a17b16edf6f821d2356c13fb",
+  "archive_bytes": 37094141,
+  "manifest_files_verified": 709,
+  "crc_checked": true,
+  "all_file_hashes_and_sizes_match": true,
+  "all_packaged_files_match_current_source": true,
+  "relative_markdown_links_checked": 100,
+  "markdown_files_checked": 27,
+  "broken_relative_file_links": [],
+  "excluded_environment_cache_git_temporary_files": true,
+  "runtime_absolute_host_paths_found": false,
+  "required_entrypoints_and_dependency_files_present": true,
+  "AB": {
+    "distinct_trajectories": 192,
+    "raw_rows": 30912,
+    "failures": 0
+  },
+  "C": {
+    "main_trajectories": 576,
+    "validation_trajectories": 256,
+    "raw_compressed_trajectory_files": 26,
+    "raw_observations": 52198,
+    "main_nonfinite_failures": 32,
+    "main_finite_excursions_retained": 5,
+    "validation_nonfinite_failures": 0
+  },
+  "removed_budget_supplement_absent_from_active_submission": true,
+  "historical_execution_helper_snapshot_preserved": true,
+  "largest_file": {
+    "path": "results/sgd_spectral_study/trajectories.csv.gz",
+    "bytes": 10168912,
+    "purpose": "Previously completed scientific trajectories"
+  },
+  "prior_extracted_demo_evidence": "dist/final-package-verification/verification.json",
+  "prior_extracted_demo_seconds": 5.745497083000373,
+  "scope": "Read-only archive and source review; no scientific trajectories, tests or demo rerun. Newly added final-review evidence will require inclusion when the final archive is next built.",
+  "blockers": []
+}
